@@ -1,0 +1,7 @@
+[build]
+builder = "RAILPACK"
+buildCommand = "npm ci --prefix backend"
+
+[deploy]
+startCommand = "node backend/server.js"
+healthcheckPath = "/api/health"

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finaliser ma commande | Univers Shoes</title>
+  <meta name="description" content="Finalisez votre commande Univers Shoes : livraison gratuite sur tout Dakar, paiement à la livraison, Wave ou Orange Money.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shop.css">
+  <script src="js/boot.js"></script>
+</head>
+<body data-page="checkout" class="font-sans bg-white text-gray-900">
+  <div id="site-root" class="min-h-screen flex flex-col font-sans bg-white">
+    <div id="site-top"></div>
+    <div class="flex-1">
+      <div class="min-h-screen bg-gray-50">
+        <div class="max-w-6xl mx-auto px-4 py-8 sm:py-12">
+          <div class="flex items-center gap-2 mb-8">
+            <a class="flex items-center gap-1 text-sm text-gray-500 hover:text-amber-600 transition-colors" href="/">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Catalogue
+            </a>
+            <span class="text-gray-300">/</span>
+            <span id="breadcrumb-current" class="text-sm font-medium text-gray-800">Finaliser ma commande</span>
+          </div>
+          <h1 id="checkout-title" class="font-display text-2xl sm:text-3xl font-bold text-gray-900 mb-8">Votre commande</h1>
+
+          <div id="checkout-loading" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 text-center text-sm text-gray-500">Chargement de votre commande...</div>
+
+          <!-- Panier vide -->
+          <div id="checkout-empty" class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 sm:p-12 text-center" hidden>
+            <div class="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-5 text-amber-500">
+              <svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10a4 4 0 0 1-8 0"/><path d="M3.103 6.034h17.794"/><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"/></svg>
+            </div>
+            <h2 class="font-display text-2xl font-bold text-gray-900">Votre panier est vide</h2>
+            <p class="text-sm text-gray-500 mt-2 max-w-md mx-auto leading-relaxed">Ajoutez une paire à votre panier pour passer commande. La livraison est gratuite sur tout Dakar.</p>
+            <a href="/#catalogue" class="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
+              Voir le catalogue
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+
+          <!-- Formulaire + récapitulatif -->
+          <div id="checkout-content" class="grid grid-cols-1 lg:grid-cols-5 gap-8" hidden>
+            <div class="lg:col-span-3">
+              <form id="checkout-form" class="space-y-6" novalidate>
+                <!-- Étape 1 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+                  <div class="flex items-center gap-3 mb-2">
+                    <div class="w-8 h-8 bg-black rounded-full flex items-center justify-center text-amber-400 text-sm font-bold shrink-0">1</div>
+                    <h2 class="font-semibold text-gray-900 text-lg">Vos informations</h2>
+                  </div>
+                  <div>
+                    <label for="fullName" class="block text-sm font-medium text-gray-700 mb-1.5">Nom complet *</label>
+                    <div class="relative">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                      <input id="fullName" name="fullName" type="text" maxlength="200" autocomplete="name" required placeholder="Ex : Moussa Diallo" class="w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 transition-colors border-gray-200 focus:ring-amber-200 focus:border-amber-400">
+                    </div>
+                    <p id="err-fullName" class="hidden text-xs text-red-600 mt-1.5" role="alert"></p>
+                  </div>
+                  <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-1.5">Numéro de téléphone * <span class="text-gray-400 font-normal">(Sénégal)</span></label>
+                    <div class="relative">
+                      <div class="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">
+                        <span class="text-base" aria-hidden="true">🇸🇳</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-400" aria-hidden="true"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></svg>
+                      </div>
+                      <input id="phone" name="phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required placeholder="77 123 45 67" class="w-full pl-14 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 transition-colors border-gray-200 focus:ring-amber-200 focus:border-amber-400">
+                    </div>
+                    <p id="err-phone" class="hidden text-xs text-red-600 mt-1.5" role="alert"></p>
+                  </div>
+                  <label class="flex items-start gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-100 cursor-pointer hover:border-amber-200 transition-colors">
+                    <input id="abandoned-consent" type="checkbox" class="mt-0.5 w-4 h-4 accent-amber-500 shrink-0">
+                    <span class="text-xs text-gray-600 leading-relaxed"><strong class="font-semibold text-gray-800">Me prévenir sur WhatsApp</strong> si je n'ai pas terminé ma commande. Facultatif, uniquement pour cette commande.</span>
+                  </label>
+                </div>
+
+                <!-- Étape 2 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+                  <div class="flex items-center gap-3 mb-2">
+                    <div class="w-8 h-8 bg-black rounded-full flex items-center justify-center text-amber-400 text-sm font-bold shrink-0">2</div>
+                    <h2 class="font-semibold text-gray-900 text-lg">Adresse de livraison</h2>
+                  </div>
+                  <div>
+                    <label for="quartier" class="block text-sm font-medium text-gray-700 mb-1.5">Quartier / Zone * <span class="text-gray-400 font-normal">(Dakar)</span></label>
+                    <div class="relative">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>
+                      <select id="quartier" name="quartier" required class="w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 transition-colors appearance-none bg-white border-gray-200 focus:ring-amber-200 focus:border-amber-400">
+                        <option value="">Sélectionner votre quartier</option>
+                        <option value="Colobane">Colobane</option>
+                        <option value="Medina">Medina</option>
+                        <option value="Plateau">Plateau</option>
+                        <option value="Grand Dakar">Grand Dakar</option>
+                        <option value="Fann-Point E">Fann-Point E</option>
+                        <option value="Liberté">Liberté</option>
+                        <option value="HLM">HLM</option>
+                        <option value="Parcelles Assainies">Parcelles Assainies</option>
+                        <option value="Ouakam">Ouakam</option>
+                        <option value="Ngor">Ngor</option>
+                        <option value="Yoff">Yoff</option>
+                        <option value="Almadies">Almadies</option>
+                        <option value="Sacré-Cœur">Sacré-Cœur</option>
+                        <option value="Mermoz">Mermoz</option>
+                        <option value="Sicap">Sicap</option>
+                        <option value="Pikine">Pikine</option>
+                        <option value="Guédiawaye">Guédiawaye</option>
+                        <option value="Rufisque">Rufisque</option>
+                        <option value="Thiaroye">Thiaroye</option>
+                        <option value="Autre quartier">Autre quartier</option>
+                      </select>
+                    </div>
+                    <p id="err-quartier" class="hidden text-xs text-red-600 mt-1.5" role="alert"></p>
+                  </div>
+                  <div>
+                    <label for="address" class="block text-sm font-medium text-gray-700 mb-1.5">Adresse précise <span class="text-gray-400 font-normal">(facultatif)</span></label>
+                    <textarea id="address" name="address" rows="3" maxlength="400" placeholder="Ex : Rue 12, Villa 8, près de la mosquée..." class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-200 focus:border-amber-400 resize-none transition-colors"></textarea>
+                    <p id="err-address" class="hidden text-xs text-red-600 mt-1.5" role="alert"></p>
+                  </div>
+                  <div>
+                    <label for="notes" class="block text-sm font-medium text-gray-700 mb-1.5">Notes <span class="text-gray-400 font-normal">(facultatif)</span></label>
+                    <textarea id="notes" name="notes" rows="2" maxlength="400" placeholder="Horaires préférés, instructions spéciales..." class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-200 focus:border-amber-400 resize-none transition-colors"></textarea>
+                  </div>
+                </div>
+
+                <!-- Étape 3 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                  <div class="flex items-center gap-3 mb-5">
+                    <div class="w-8 h-8 bg-black rounded-full flex items-center justify-center text-amber-400 text-sm font-bold shrink-0">3</div>
+                    <h2 class="font-semibold text-gray-900 text-lg">Mode de paiement</h2>
+                  </div>
+                  <div id="payment-options" class="space-y-3" role="radiogroup" aria-label="Mode de paiement"></div>
+                  <p class="text-xs text-gray-400 mt-4 flex items-start gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    Vous choisissez votre mode de paiement, puis vous confirmez votre commande.
+                  </p>
+                </div>
+
+                <p id="form-message" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3" role="alert"></p>
+                <button type="submit" id="submit-order" class="w-full flex items-center justify-center gap-3 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-black font-bold py-4 rounded-xl transition-all duration-300 hover:shadow-xl hover:shadow-amber-200 text-base">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+                  <span id="submit-label">Vérifier ma commande</span>
+                </button>
+                <p class="text-center text-xs text-gray-400 flex items-center justify-center gap-1.5">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Vos données sont protégées et ne seront jamais partagées.
+                </p>
+              </form>
+            </div>
+            <div class="lg:col-span-2">
+              <div id="summary-card" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 lg:sticky lg:top-28"></div>
+            </div>
+          </div>
+
+          <!-- Confirmation -->
+          <div id="checkout-success" class="max-w-2xl mx-auto" hidden>
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 sm:p-10 text-center">
+              <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5 text-green-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              </div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-gray-900">Commande envoyée !</h2>
+              <p id="success-text" class="text-sm text-gray-500 mt-3 leading-relaxed"></p>
+              <div id="success-recap" class="mt-6 bg-gray-50 rounded-2xl p-5 text-left space-y-2.5"></div>
+              <p id="success-payment-note" class="text-xs text-gray-500 mt-4 leading-relaxed text-left bg-amber-50 border border-amber-100 rounded-xl p-4" hidden></p>
+              <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+                <a id="success-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-3.5 rounded-xl text-sm transition-colors">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></svg>
+                  Envoyer le récapitulatif sur WhatsApp
+                </a>
+                <a href="/" class="inline-flex items-center justify-center gap-2 bg-black hover:bg-amber-500 hover:text-black text-white font-semibold px-6 py-3.5 rounded-xl text-sm transition-colors">Continuer mes achats</a>
+              </div>
+              <p class="text-xs text-gray-400 mt-5 leading-relaxed">Le vendeur a reçu votre commande et une notification sur son tableau de bord. Il vous contactera sur WhatsApp pour organiser la livraison.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="site-footer"></div>
+  </div>
+
+  <dialog id="confirm-dialog" class="info-dialog confirm-dialog" aria-labelledby="confirm-title">
+    <div class="info-dialog-panel">
+      <button type="button" id="confirm-close" class="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors" aria-label="Fermer">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+      <h2 id="confirm-title">Confirmer votre commande</h2>
+      <p class="text-sm text-gray-500 mb-4">Vérifiez les informations ci-dessous. La commande sera envoyée au vendeur uniquement après votre confirmation.</p>
+      <div id="confirm-body" class="confirm-body"></div>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-back" class="inline-flex items-center justify-center gap-2 border border-gray-300 bg-white hover:bg-gray-50 text-gray-800 font-semibold px-5 py-3.5 rounded-xl text-sm transition-colors">Modifier</button>
+        <button type="button" id="confirm-send" class="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-black font-bold px-5 py-3.5 rounded-xl text-sm transition-colors">Confirmer et envoyer la commande</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/shop-checkout.js"></script>
+</body>
+</html>

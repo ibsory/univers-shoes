@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1 · Démarrer PostgreSQL local",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\user\\AppData\\Local\\univers-shoes-pg\\start.ps1\"",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "2 · Démarrer le site (http://localhost:5000)",
+      "type": "shell",
+      "command": "npm start",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Arrêter PostgreSQL local",
+      "type": "shell",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\user\\AppData\\Local\\univers-shoes-pg\\stop.ps1\"",
+      "problemMatcher": []
+    },
+    {
+      "label": "Installer les dépendances du backend",
+      "type": "shell",
+      "command": "npm ci",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Initialiser la base (schéma + catalogue démo)",
+      "type": "shell",
+      "command": "npm run db:init; npm run db:demo",
+      "options": { "cwd": "${workspaceFolder}/backend" },
+      "problemMatcher": []
+    }
+  ]
+}

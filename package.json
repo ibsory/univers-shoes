@@ -1,0 +1,8 @@
+{
+  "name": "univers-shoes",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node backend/server.js"
+  }
+}
