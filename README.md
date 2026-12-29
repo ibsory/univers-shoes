@@ -1,10 +1,10 @@
 # Univers Shoes
 
-Boutique de chaussures homme au marché de Colobane, Dakar. Le projet comprend une vitrine HTML/CSS/JavaScript (accueil, marques, promotions, contact et commande), un espace vendeur et une API Node.js/Express reliée à PostgreSQL.
+Boutique de chaussures homme au marché de Colobane, Dakar. Le projet réunit une vitrine React (Vite), un espace vendeur React, une API Node.js/Express et une base PostgreSQL. La vitrine présente le catalogue, les fiches produit détaillées, les favoris et les coups de coeur. L'espace vendeur gère les produits, les photos multiples, les coloris et pointures, les commandes, les catégories, les clients, les paramètres, le journal d'activité et le partage suivi sur Facebook.
 
 ## Lancer sur son ordinateur
 
-Prérequis · Node.js 20 ou supérieur et PostgreSQL 15 ou supérieur.
+Prérequis : Node.js 20 ou supérieur et PostgreSQL 15 ou supérieur.
 
 1. Dans le dossier du projet, crée une base PostgreSQL dédiée. Pour démarrer PostgreSQL avec Docker Compose, définis un mot de passe local dans le terminal, puis lance le service.
 
@@ -26,44 +26,97 @@ Prérequis · Node.js 20 ou supérieur et PostgreSQL 15 ou supérieur.
 
    ```bash
    npm run db:init
-   npm run db:demo    # Facultatif, pour importer les huit produits du catalogue de démonstration
+   npm run db:demo    # Facultatif, pour importer les 13 produits de démonstration
    npm start
    ```
 
-3. Ouvre <http://localhost:5000> pour la boutique et <http://localhost:5000/pages/admin/setup.html> pour créer le compte vendeur. La page de création nécessite la clé d’installation et se ferme dès que le premier compte est créé. Le tableau de bord est accessible ensuite via <http://localhost:5000/pages/admin/login.html>.
+3. Construis la vitrine React et l'espace vendeur. Depuis un autre terminal, à la racine du projet :
 
-   Les adresses de la vitrine sont `/` (catalogue), `/marques`, `/promotions`, `/contact` et `/checkout` (finaliser la commande). Le serveur Express les sert directement.
+   ```bash
+   cd frontend
+   npm ci
+   npm run build
+   ```
 
-## Mettre en ligne avec Neon, Railway et Netlify
+   Le serveur Express sert automatiquement le dossier `frontend/dist`, les visuels locaux et les routes de l'application. Sans build, la vitrine répond par un message invitant à lancer `npm run build` dans `frontend`. Pour développer avec rechargement immédiat, lance `npm run dev` dans `frontend` : Vite écoute sur le port 5173 et redirige `/api` vers le serveur Express du port 5000.
+
+4. Ouvre <http://localhost:5000> pour la boutique et <http://localhost:5000/admin/setup> pour créer le compte vendeur. La page de création demande la clé d'installation et se ferme dès que le premier compte existe. La connexion se fait ensuite sur <http://localhost:5000/admin/login>.
+
+   Les adresses de la vitrine sont `/` (catalogue), `/produit/:slug` (fiche produit), `/favoris`, `/checkout`, `/marques`, `/promotions` et `/contact`. L'espace vendeur est servi sur `/admin`. Les anciennes adresses `/pages/admin/*.html` redirigent vers les nouvelles routes.
+
+## Mettre en ligne
+
+### Tout héberger sur Railway
 
 1. Crée une base sur Neon et exécute `database/schema.sql` dans son éditeur SQL.
-2. Relie le dépôt du projet à Railway à sa racine. Les commandes sont dans `railway.toml`. Configure `DATABASE_URL` avec TLS, `JWT_SECRET`, `SETUP_KEY`, `NODE_ENV=production`, `FRONTEND_URL` avec le domaine final de la vitrine et, selon la topologie du déploiement, `TRUST_PROXY_HOPS` avec le nombre de proxies de confiance. Vérifie `/api/health` sur le domaine du serveur.
-3. Le serveur Express peut servir la vitrine depuis le même domaine. Pour séparer l’hébergement selon le cahier des charges, remplace `API_URL` dans `frontend/js/config.js` par l’URL HTTPS de Railway suivie de `/api`, puis relie le dépôt à Netlify. `netlify.toml` indique quel dossier publier. Le fichier `frontend/_redirects` reproduit les adresses `/checkout`, `/marques`, `/promotions` et `/contact`. Utilise l’origine Netlify finale dans `FRONTEND_URL` côté API.
-4. Crée le compte vendeur via `/pages/admin/setup.html` sur la vitrine, puis retire `SETUP_KEY` du déploiement. Dans **Paramètres**, renseigne le vrai numéro WhatsApp, l’adresse e-mail du vendeur, l’adresse de la boutique, les frais de livraison (0 pour une livraison gratuite), les modes de paiement et l’annonce promotionnelle. Dans **Produits**, publie les vraies références du magasin avec leurs photos, pointures, prix et stocks.
+2. Relie le dépôt du projet à Railway. `railway.toml` installe le backend et le frontend, construit la vitrine React puis démarre `backend/server.js`, qui sert le site et l'API sur le même domaine.
+3. Configure `DATABASE_URL` avec TLS, `JWT_SECRET`, `SETUP_KEY`, `NODE_ENV=production`, `FRONTEND_URL` avec le domaine final et, selon la topologie, `TRUST_PROXY_HOPS` avec le nombre de proxies de confiance. Ajoute `PUBLIC_URL` avec le domaine public final pour les liens de partage, le sitemap et les balises Open Graph. Vérifie `/api/health` sur le domaine du serveur.
+4. Crée le compte vendeur via `/admin/setup`, puis retire `SETUP_KEY` du déploiement. Dans **Paramètres**, renseigne le vrai numéro WhatsApp, l'adresse e-mail du vendeur, l'adresse de la boutique, les frais de livraison (0 pour une livraison gratuite), les modes de paiement, l'annonce promotionnelle, les réseaux sociaux et la signature du site. Dans **Produits**, publie les vraies références avec leurs photos, pointures, coloris, prix et stocks.
 
-## Vitrine
+### Vitrine sur Netlify et API sur Railway
 
-- Le thème de base est conservé : noir, blanc et ambre, cartes arrondies, boutons en pilule et icônes. La police Poppins est chargée depuis Google Fonts sur toutes les pages. Les textes visibles n’utilisent pas de tirets longs.
-- Le catalogue présente huit produits avec des visuels locaux, la recherche, les filtres par catégorie et par marque, le tri, la sélection de la pointure et le panier latéral.
-- La livraison est gratuite par défaut sur tout Dakar. Les textes de livraison suivent les réglages enregistrés dans **Paramètres**.
-- Un client peut cocher l’option **Me prévenir sur WhatsApp** avant de valider pour être relancé s’il quitte la commande sans l’envoyer.
+`netlify.toml` construit `frontend` et publie `frontend/dist`. Le fichier `frontend/public/_redirects` est copié dans le build et renvoie toutes les routes vers `index.html`. Définis la variable `VITE_API_URL` sur Netlify avec l'adresse HTTPS de l'API Railway suivie de `/api`, par exemple `https://ton-api.up.railway.app/api`. Côté API, ajoute l'origine Netlify dans `FRONTEND_URL`.
+
+Dans ce mode séparé, Express sert aussi le site complet sur son propre domaine : les liens suivis `/b/:id`, le sitemap et les aperçus de partage privilégiés par les robots utilisent `PUBLIC_URL` et le domaine Express. Les images envoyées par le vendeur restent stockées dans PostgreSQL et sont servies par l'API.
+
+## Fonctionnalités de la vitrine
+
+- La vitrine propose des pages distinctes pour le catalogue, les marques, les promotions et le contact, avec une transition à chaque changement de page, un retour automatique en haut et un bouton flottant pour remonter en un clic.
+- Le thème Arena est conservé : noir, blanc et ambre, cartes arrondies, boutons en pilule et icônes React (`react-icons`). La police Poppins est chargée depuis Google Fonts. Les textes visibles n'utilisent pas de tirets longs. Tous les visuels sont locaux et aucune statistique n'est inventée.
+- Le catalogue de démonstration comprend 13 produits répartis dans 10 catégories : Richelieu, Derby, Mocassin, Baskets, Sport, Ville, Boots, Sandales, Chaussons et Autres. La recherche, les filtres par catégorie et par marque, le tri et la sélection de la pointure restent disponibles.
+- Chaque chaussure ouvre sa fiche complète sur `/produit/:slug` : galerie de photos avec miniatures, flèches et compteur, choix de la couleur et de la pointure, prix et promotion, stock, produits associés, favoris, partage Facebook et WhatsApp, copie du lien et commande directe sur WhatsApp.
+- Le serveur Express injecte sur chaque fiche les balises SEO, Open Graph, Twitter et prix produit. Le fichier `/sitemap.xml` liste les pages publiques et les fiches actives.
+- Un client peut ajouter des chaussures à ses favoris, conservés dans le navigateur (`univers-shoes.favorites.v1`), puis les retrouver sur `/favoris`. Les produits marqués **Coup de coeur** (`en_vedette`) alimentent la section **Nos coups de coeur** de l'accueil et affichent un badge dédié.
+- La livraison est gratuite par défaut sur tout Dakar et les textes suivent les réglages enregistrés dans **Paramètres**.
+- Un client peut cocher l'option **Me prévenir sur WhatsApp** avant de valider pour être relancé s'il quitte la commande sans l'envoyer.
+- Le pied de page affiche la signature **Fait par** avec le nom et le lien du portfolio, modifiables dans **Paramètres** (valeurs par défaut : Ibrahima Sory Diallo et <https://ibsory.github.io/mon-portfolio/>).
 
 ## Commandes et paiement
 
-- Le serveur valide stock, pointure et couleur, recalcule les prix et réserve le stock dans une transaction PostgreSQL. Une requête renvoyée avec le même identifiant n’est enregistrée qu’une seule fois. Une annulation depuis le tableau de bord restitue le stock une seule fois. Les prix et noms d’origine restent dans l’historique.
-- Le client choisit son mode de paiement : **paiement à la livraison en espèces** par défaut, **Wave** et **Orange Money** si ces options sont activées dans **Paramètres**. Avant l’envoi, une fenêtre récapitule les articles, le client, l’adresse, le mode de paiement et le total ; la commande n’est transmise qu’après confirmation explicite.
-- À la confirmation, le client voit sa référence et peut ouvrir le message WhatsApp prérempli vers le numéro du vendeur, puis l’envoyer lui-même. Si l’API est inaccessible et que le numéro a été chargé, une demande WhatsApp reste possible. Le vendeur doit vérifier cette demande avant de la traiter.
-- Le vendeur est prévenu directement de chaque nouvelle commande : le tableau de bord interroge l’API toutes les 15 secondes, affiche une alerte, émet un bip et met à jour le badge des nouvelles commandes. Le bouton **Activer les alertes** demande l’autorisation des notifications du navigateur. Si `WHATSAPP_API_URL` (endpoint messages de WhatsApp Cloud API) et `WHATSAPP_API_TOKEN` sont renseignés dans `backend/.env`, le serveur envoie aussi un message texte WhatsApp au numéro du vendeur ; le destinataire doit avoir une conversation ouverte depuis moins de 24 heures pour recevoir un message libre.
-- Wave et Orange Money sont des modes de règlement manuel. Les instructions s’affichent pendant la commande et sur l’écran de confirmation : le client envoie le montant au numéro du vendeur, transmet la capture sur WhatsApp, puis le vendeur marque la commande payée dans le tableau de bord. Le code promotionnel est une annonce à copier. Les remises appliquées à la commande proviennent des prix promotionnels des articles.
-- Les relances de paniers sont facultatives et nécessitent l’accord du client. Configure `WHATSAPP_API_URL` (l’endpoint messages de WhatsApp Cloud API), `WHATSAPP_API_TOKEN`, `WHATSAPP_TEMPLATE_NAME` (modèle approuvé sans paramètres) et `WHATSAPP_TEMPLATE_LANGUAGE`. Planifie `node remind.js` depuis `backend/` toutes les 15 minutes. Le script traite les paniers consentis laissés au moins deux heures. Une tentative externe au résultat ambigu est à vérifier dans les logs avant tout renvoi.
+- Le serveur valide stock, pointure et couleur, recalcule les prix et réserve le stock dans une transaction PostgreSQL. Une requête renvoyée avec le même identifiant n'est enregistrée qu'une seule fois. Une annulation depuis le tableau de bord restitue le stock une seule fois. Les prix et noms d'origine restent dans l'historique.
+- Le client choisit son mode de paiement : **paiement à la livraison en espèces** par défaut, **Wave** et **Orange Money** si ces options sont activées dans **Paramètres**. Avant l'envoi, une fenêtre récapitule les articles, le client, l'adresse, le mode de paiement et le total ; la commande n'est transmise qu'après confirmation explicite.
+- À la confirmation, le client voit sa référence et peut ouvrir le message WhatsApp prérempli vers le numéro du vendeur, puis l'envoyer lui-même. Si l'API est inaccessible et que le numéro a été chargé, une demande WhatsApp reste possible. Le vendeur doit vérifier cette demande avant de la traiter.
+- Le vendeur est prévenu directement de chaque nouvelle commande : l'espace vendeur vérifie l'API toutes les 5 secondes, affiche un grand bandeau **Nouvelle commande** avec le nom du client et le montant, émet un son et met à jour le badge des commandes à traiter. Le bandeau reste visible jusqu'à ce que le vendeur ouvre la commande ou choisisse **Plus tard**. Le son peut être coupé ou réactivé depuis la barre du haut. Le bouton **Activer les alertes** demande l'autorisation des notifications du navigateur ; sans cette autorisation, le bandeau et le son restent actifs.
+- Si `WHATSAPP_API_URL` (endpoint messages de WhatsApp Cloud API) et `WHATSAPP_API_TOKEN` sont renseignés dans `backend/.env`, le serveur envoie aussi un message texte WhatsApp au numéro du vendeur ; le destinataire doit avoir une conversation ouverte depuis moins de 24 heures pour recevoir un message libre.
+- Wave et Orange Money sont des modes de règlement manuel. Les instructions s'affichent pendant la commande et sur l'écran de confirmation : le client envoie le montant au numéro du vendeur, transmet la capture sur WhatsApp, puis le vendeur marque la commande payée dans le tableau de bord. Le code promotionnel est une annonce à copier. Les remises appliquées à la commande proviennent des prix promotionnels des articles.
+- Les relances de paniers sont facultatives et nécessitent l'accord du client. Configure `WHATSAPP_API_URL`, `WHATSAPP_API_TOKEN`, `WHATSAPP_TEMPLATE_NAME` (modèle approuvé sans paramètres) et `WHATSAPP_TEMPLATE_LANGUAGE`. Planifie `node remind.js` depuis `backend/` toutes les 15 minutes. Le script traite les paniers consentis laissés au moins deux heures. Une tentative externe au résultat ambigu est à vérifier dans les logs avant tout renvoi.
+
+## Espace vendeur
+
+- **Tableau de bord** : commandes, chiffre d'affaires encaissé, commandes à traiter, produits publiés, graphique des sept derniers jours et produits les plus consultés.
+- **Commandes** : recherche et filtres, détail complet, changement de statut et de paiement, export CSV. Une annulation restitue le stock après confirmation.
+- **Produits** : création et modification avec aperçu en direct. Le vendeur ajoute jusqu'à 12 photos par chaussure depuis son téléphone ou son ordinateur : les images sont redimensionnées et compressées dans le navigateur, envoyées à l'API puis stockées dans PostgreSQL (`uploads`) et servies sur `/api/uploads/:id`. Il peut aussi ajouter une photo par lien, réordonner les photos, choisir la photo principale et en retirer. Les pointures et coloris sont illimités dans la limite de 30 entrées chacun. Les options **Coup de coeur** et **Publié** contrôlent la visibilité et la mise en avant.
+- **Catégories** : ajout, modification, ordre d'affichage et visibilité des 10 catégories.
+- **Clients** : coordonnées, nombre de commandes, total encaissé et contact WhatsApp.
+- **Journal d'activité** : historique des connexions, créations, envois de photos, modifications de commandes et paramètres.
+- **Paramètres** : boutique, livraison, paiement, bannière promotionnelle, réseaux sociaux, signature **Fait par**, et changement de mot de passe.
+- **Partage et boost** : création d'un lien suivi `/b/:id` pour une chaussure, avec budget indicatif, durée et canal. Le studio remplit une légende prête à publier, propose le partage Facebook, WhatsApp et la copie de la légende, puis compte chaque clic avant de rediriger le visiteur vers la fiche du produit avec les paramètres de campagne. La publication automatique sur une Page Facebook est disponible si `FACEBOOK_PAGE_ID` et `FACEBOOK_PAGE_ACCESS_TOKEN` sont renseignés (éventuellement `FACEBOOK_GRAPH_VERSION`, `v21.0` par défaut). Sans ces valeurs, le bouton affiche un message explicite et le partage manuel reste disponible. Le budget et la durée servent à préparer et suivre le boost ; les publicités payantes se règlent dans le gestionnaire de publicités Meta.
+
+## Variables d'environnement du backend
+
+| Variable | Rôle |
+| --- | --- |
+| `DATABASE_URL` | Connexion PostgreSQL, avec TLS en production |
+| `JWT_SECRET` | Secret de signature des sessions vendeur (32 caractères minimum) |
+| `JWT_EXPIRES_IN` | Durée des sessions, `7d` par défaut |
+| `SETUP_KEY` | Clé de création du premier compte vendeur |
+| `FRONTEND_URL` | Origines autorisées pour les appels API (séparées par des virgules) |
+| `PUBLIC_URL` | Origine publique utilisée pour les liens suivis, le sitemap et les balises de partage |
+| `TRUST_PROXY_HOPS` | Nombre de proxies de confiance derrière lesquels tourne l'API |
+| `WHATSAPP_API_URL`, `WHATSAPP_API_TOKEN`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE` | Notifications et relances WhatsApp Cloud API, facultatifs |
+| `FACEBOOK_PAGE_ID`, `FACEBOOK_PAGE_ACCESS_TOKEN`, `FACEBOOK_GRAPH_VERSION` | Publication automatique sur une Page Facebook, facultatifs |
 
 ## Fichiers
 
-| Dossier | Contenu |
+| Dossier ou fichier | Contenu |
 | --- | --- |
-| `frontend/` | Vitrine, console vendeur et visuels locaux (`frontend/assets/`) |
-| `frontend/_redirects` | Adresses des pages pour un hébergement Netlify |
-| `backend/` | API, validation, authentification, commandes et relances |
-| `database/schema.sql` | Schéma PostgreSQL et catégories initiales |
+| `frontend/src/` | Application React de la vitrine et de l'espace vendeur |
+| `frontend/public/assets/` | Visuels locaux et favicon |
+| `frontend/public/_redirects` | Repli des routes pour Netlify |
+| `frontend/dist/` | Build de production servi par Express |
+| `backend/` | API Express, authentification, validation, commandes, photos, boosts et relances |
+| `backend/routes/uploads.js` | Envoi et lecture des photos stockées dans PostgreSQL |
+| `backend/routes/boosts.js` | Liens suivis, statistiques de clics et publication Facebook |
+| `database/schema.sql` | Schéma PostgreSQL, catégories et réglages initiaux |
 
-Les visuels inclus, les modèles, les prix et les stocks de démonstration sont illustratifs. Dans ce projet, le mode démo est désactivé par défaut (`DEMO = false` dans `frontend/js/config.js`) : la vitrine et l’espace vendeur utilisent l’API Express et PostgreSQL.
+Les visuels inclus, les modèles, les prix et les stocks de démonstration sont illustratifs. La vitrine et l'espace vendeur utilisent l'API Express et PostgreSQL ; les données de démonstration ne sont chargées que par `npm run db:demo`.

@@ -1,6 +1,6 @@
 [build]
 builder = "RAILPACK"
-buildCommand = "npm ci --prefix backend"
+buildCommand = "npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend"
 
 [deploy]
 startCommand = "node backend/server.js"

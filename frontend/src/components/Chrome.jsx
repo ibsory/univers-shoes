@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  FiArrowRight, FiCheck, FiClock, FiExternalLink, FiHeart, FiInfo, FiMail, FiMapPin,
+  FiArrowRight, FiArrowUp, FiCheck, FiClock, FiExternalLink, FiHeart, FiInfo, FiMail, FiMapPin,
   FiMenu, FiMessageCircle, FiMinus, FiPackage, FiPhone, FiPlus, FiShield, FiShoppingBag,
   FiTag, FiTrash2, FiTruck, FiX
 } from 'react-icons/fi';
@@ -61,7 +61,7 @@ function TopBar() {
     <div className="bg-amber-500 text-black text-center py-2 px-4 text-xs sm:text-sm font-medium">
       <span className="flex items-center justify-center gap-2 flex-wrap">
         <FiMapPin size={13} className="shrink-0" />
-        <span>Livraison gratuite sur tout Dakar. Paiement à la réception à Colobane ou via nos livreurs.</span>
+        <span>Livraison gratuite, le plus vite possible.</span>
         {phone && (
           <>
             <FiPhone size={13} className="shrink-0 ml-2" />
@@ -212,7 +212,7 @@ function CartDrawer() {
                 <p className="font-semibold text-gray-800 text-lg font-display">Votre panier est vide</p>
                 <p className="text-sm text-gray-500 mt-1">Découvrez notre sélection de chaussures</p>
               </div>
-              <a href="/#catalogue" onClick={close} className="inline-flex items-center justify-center bg-black text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">Voir le catalogue</a>
+              <Link to="/#catalogue" onClick={close} className="inline-flex items-center justify-center bg-black text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">Voir le catalogue</Link>
             </div>
           </div>
         ) : (
@@ -294,7 +294,7 @@ function WhatsappBubble() {
           >
             <FiX size={10} />
           </button>
-          <p className="text-xs leading-snug">💬 Une question ? Écrivez-nous sur <strong>WhatsApp</strong>, réponse rapide !</p>
+          <p className="text-xs leading-snug">Une question ? Écrivez-nous sur <strong>WhatsApp</strong>.</p>
         </div>
       )}
       <a
@@ -328,7 +328,7 @@ function InfoDialog() {
       title: 'Politique de retour',
       body: (
         <>
-          <p>Vous avez reçu une pointure qui ne convient pas ? Contactez-nous sur WhatsApp dans les 48 heures suivant la livraison pour organiser un échange.</p>
+          <p>Vous avez reçu une pointure qui ne convient pas ? Contactez-nous sur WhatsApp dès réception pour organiser un échange.</p>
           <h3>Conditions</h3>
           <ul><li>La paire doit être non portée et dans son état d'origine.</li><li>L'emballage d'origine doit être conservé.</li><li>L'échange se fait à la boutique de Colobane ou via notre livreur.</li></ul>
           <p>Pour toute question, écrivez-nous sur WhatsApp au {phone}.</p>
@@ -350,11 +350,11 @@ function InfoDialog() {
       body: (
         <>
           <h3>La livraison est-elle payante ?</h3>
-          <p>Non, la livraison est gratuite sur tout Dakar. Comptez 24 à 72 heures selon votre quartier.</p>
+          <p>Non, la livraison est gratuite sur tout Dakar. Nous livrons le plus vite possible selon votre quartier.</p>
           <h3>Comment payer ma commande ?</h3>
           <p>Le paiement à la livraison en espèces est proposé en priorité. Wave et Orange Money sont disponibles selon les indications affichées au moment de la commande.</p>
           <h3>Comment passer commande ?</h3>
-          <p>Choisissez une pointure, ajoutez la paire au panier, puis confirmez votre commande. Le vendeur reçoit aussitôt votre demande et vous contacte sur WhatsApp.</p>
+          <p>Choisissez une pointure, ajoutez la paire au panier, puis confirmez votre commande. Le vendeur reçoit aussitôt votre demande et vous contacte pour organiser la livraison.</p>
           <h3>Puis-je échanger une pointure ?</h3>
           <p>Oui, consultez notre politique de retour ou écrivez-nous sur WhatsApp.</p>
         </>
@@ -364,7 +364,7 @@ function InfoDialog() {
       title: 'Conditions de vente',
       body: (
         <>
-          <p>Les commandes passées sur le site Univers Shoes sont préparées après confirmation par notre équipe. Le vendeur vous contacte sur WhatsApp pour valider les détails de la livraison.</p>
+          <p>Les commandes passées sur le site Univers Shoes sont préparées après confirmation par le vendeur. Le vendeur vous contacte pour valider les détails de la livraison.</p>
           <ul><li>Les prix sont indiqués en francs CFA, toutes taxes comprises.</li><li>La livraison est gratuite sur tout Dakar.</li><li>Le paiement à la livraison est effectué en espèces à la réception de la commande.</li><li>Les produits sont soumis à disponibilité du stock.</li></ul>
           <p>Pour toute demande, contactez-nous au {phone} ou par e-mail à {settings.email_admin}.</p>
         </>
@@ -432,7 +432,7 @@ function Footer() {
               <p className="text-2xl font-bold text-white tracking-wider font-display">UNIVERS</p>
               <p className="text-amber-400 text-xs tracking-[0.3em] font-medium uppercase">Shoes</p>
             </div>
-            <p className="text-gray-400 text-sm leading-relaxed">Votre destination chaussures à Dakar. Sport, ville, baskets, mocassins, derbies, richelieux, boots, sandales et chaussons : qualité, style et confort à portée de main.</p>
+            <p className="text-gray-400 text-sm leading-relaxed">Sport, ville, baskets, mocassins, derbies, richelieux, boots, sandales et chaussons : qualité, style et confort à portée de main.</p>
             <div className="flex items-center gap-3">
               {socials.map(([label, url, icon]) => url ? (
                 <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="w-9 h-9 rounded-full border border-white/20 flex items-center justify-center text-gray-400 hover:text-amber-400 hover:border-amber-400 transition-colors">
@@ -464,20 +464,17 @@ function Footer() {
           <div>
             <h4 className="font-semibold text-white mb-5 text-sm uppercase tracking-widest">Nous trouver</h4>
             <ul className="space-y-4">
-              <li className="flex items-start gap-3"><FiMapPin size={16} className="text-amber-400 shrink-0 mt-0.5" /><div><p className="text-white text-sm font-medium">Boutique Colobane</p><p className="text-gray-400 text-xs mt-0.5 leading-relaxed">{settings.adresse}</p></div></li>
+              <li className="flex items-start gap-3"><FiMapPin size={16} className="text-amber-400 shrink-0 mt-0.5" /><div><p className="text-white text-sm font-medium">Boutique</p><p className="text-gray-400 text-xs mt-0.5 leading-relaxed">{settings.adresse}</p></div></li>
               {phone && <li className="flex items-center gap-3"><FiPhone size={16} className="text-amber-400 shrink-0" /><div><a href={telHref(phone)} className="text-white text-sm hover:text-amber-400 transition-colors">{formatPhone(phone)}</a><p className="text-gray-400 text-xs mt-0.5">WhatsApp disponible</p></div></li>}
-              {settings.email_admin && <li className="flex items-center gap-3"><FiMail size={16} className="text-amber-400 shrink-0" /><div><a href={'mailto:' + settings.email_admin} className="text-white text-sm hover:text-amber-400 transition-colors break-all">{settings.email_admin}</a><p className="text-gray-400 text-xs mt-0.5">Réponse sous 24h</p></div></li>}
+              {settings.email_admin && <li className="flex items-center gap-3"><FiMail size={16} className="text-amber-400 shrink-0" /><a href={'mailto:' + settings.email_admin} className="text-white text-sm hover:text-amber-400 transition-colors break-all">{settings.email_admin}</a></li>}
               <li className="flex items-start gap-3"><FiClock size={16} className="text-amber-400 shrink-0 mt-0.5" /><div><p className="text-white text-sm font-medium">Horaires</p><p className="text-gray-400 text-xs mt-0.5">Lun - Sam : 8h - 21h</p><p className="text-gray-400 text-xs">Dim : 10h - 18h</p></div></li>
             </ul>
           </div>
         </div>
-        <div className="mt-12 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 text-center">
-          <p className="text-amber-400 font-semibold text-sm sm:text-base">🚚 Livraison gratuite sur tout Dakar. Paiement à la réception à Colobane ou via nos livreurs.</p>
-        </div>
-        <div className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-gray-500 text-xs text-center sm:text-left">© {year} Univers Shoes. Colobane, Dakar. Tous droits réservés.</p>
+        <p className="mt-10 text-sm text-gray-400">Livraison gratuite sur tout Dakar. Paiement à la réception.</p>
+        <div className="mt-6 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-gray-500 text-xs text-center sm:text-left">© {year} Univers Shoes. Tous droits réservés.</p>
           <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-5 text-xs">
-            <span className="text-gray-600">Fait avec ❤️ au Sénégal</span>
             <span className="footer-credit">
               Fait par{' '}
               {portfolioUrl ? (
@@ -501,8 +498,32 @@ function Toast() {
   return <div id="shop-toast" className="shop-toast" role="status" aria-live="polite">{toast.message}</div>;
 }
 
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 480);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      className="back-to-top"
+      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      aria-label="Revenir en haut de la page"
+      title="Retour en haut"
+    >
+      <FiArrowUp size={20} />
+    </button>
+  );
+}
+
 export function SiteLayout() {
-  const { setDrawerOpen } = useShop();
+  const { setDrawerOpen, loading } = useShop();
   const location = useLocation();
 
   useEffect(() => {
@@ -512,15 +533,17 @@ export function SiteLayout() {
   }, [setDrawerOpen]);
 
   useEffect(() => {
+    let timer;
     if (location.hash) {
-      const timer = setTimeout(() => {
-        document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 120);
-      return () => clearTimeout(timer);
+      timer = setTimeout(() => {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 160);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    return undefined;
-  }, [location.pathname, location.hash]);
+    return () => clearTimeout(timer);
+  }, [location.key, location.pathname, location.hash, loading]);
 
   useEffect(() => {
     const onKey = event => { if (event.key === 'Escape') setDrawerOpen(false); };
@@ -535,7 +558,8 @@ export function SiteLayout() {
       <Header />
       <CartDrawer />
       <WhatsappBubble />
-      <div className="flex-1">
+      <BackToTop />
+      <div key={location.pathname} className="page-enter flex-1">
         <Outlet />
       </div>
       <Footer />

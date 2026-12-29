@@ -73,7 +73,7 @@ router.post('/:id/publier', auth, async (req, res) => {
   const pageId = (process.env.FACEBOOK_PAGE_ID || '').trim();
   const token = (process.env.FACEBOOK_PAGE_ACCESS_TOKEN || '').trim();
   if (!pageId || !token) {
-    throw new HttpError(503, "Publication automatique non configurée. Ajoutez FACEBOOK_PAGE_ID et FACEBOOK_PAGE_ACCESS_TOKEN dans backend/.env, ou partagez le lien sur votre page Facebook.");
+    throw new HttpError(503, "Publication automatique non configurée. Ajoutez FACEBOOK_PAGE_ID et FACEBOOK_PAGE_ACCESS_TOKEN dans backend/.env, ou partagez le lien sur votre page Facebook.", true);
   }
   const version = process.env.FACEBOOK_GRAPH_VERSION || 'v21.0';
   const tracked = origin + '/b/' + boost.id;

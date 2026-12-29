@@ -1,3 +1,5 @@
+import { API_URL } from './api.js';
+
 export const DEFAULT_SETTINGS = {
   nom_boutique: 'Univers Shoes',
   telephone_admin: '+221767486627',
@@ -72,7 +74,9 @@ export const categorySlug = product => product?.categorie_slug || String(product
 export function assetUrl(value) {
   const raw = String(value ?? '').trim();
   if (/^https:\/\/[^\s]+$/i.test(raw)) return raw;
-  if (/^\/api\/uploads\/[0-9a-f-]{36}$/i.test(raw)) return raw;
+  if (/^\/api\/uploads\/[0-9a-f-]{36}$/i.test(raw)) {
+    return /^https?:\/\//i.test(API_URL) ? API_URL.replace(/\/api\/?$/, '') + raw : raw;
+  }
   if (/^\/?assets\/[a-z0-9._-]+$/i.test(raw)) return '/' + raw.replace(/^\/+/, '');
   return '/assets/oxford.webp';
 }

@@ -16,10 +16,47 @@ const defaultDescription = 'Univers Shoes, boutique de chaussures à Colobane, D
 
 const modes = {
   home: { eyebrow: 'Notre sélection', title: 'Catalogue Homme', pageTitle: 'Univers Shoes | Chaussures pour tous les styles à Dakar, livraison gratuite' },
-  brands: { eyebrow: 'Nos marques', title: 'Catalogue Homme', pageTitle: 'Nos marques | Univers Shoes' },
-  promotions: { eyebrow: 'Offres du moment', title: 'Promotions', pageTitle: 'Promotions | Univers Shoes' },
+  brands: { eyebrow: 'Catalogue', title: 'Toutes les chaussures', pageTitle: 'Nos marques | Univers Shoes' },
+  promotions: { eyebrow: 'Catalogue', title: 'Toutes les promotions', pageTitle: 'Promotions | Univers Shoes' },
   contact: { eyebrow: 'Contact', title: 'Parlons chaussures', pageTitle: 'Contact | Univers Shoes' }
 };
+
+const pageHeaders = {
+  brands: {
+    eyebrow: 'Nos marques',
+    title: 'Les marques de la boutique',
+    text: 'Découvrez les marques disponibles et filtrez le catalogue en un clic.'
+  },
+  promotions: {
+    eyebrow: 'Offres du moment',
+    title: 'Promotions en cours',
+    text: 'Profitez des paires à prix réduit, dans la limite des stocks disponibles.'
+  },
+  contact: {
+    eyebrow: 'Contact',
+    title: 'Parlons chaussures',
+    text: 'Une question sur une pointure, une commande ou la livraison ? Le vendeur vous répond.'
+  }
+};
+
+function PageBanner({ mode }) {
+  const info = pageHeaders[mode];
+  if (!info) return null;
+  return (
+    <section className="page-banner">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <nav className="page-breadcrumb" aria-label="Fil d'Ariane">
+          <Link to="/">Accueil</Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{info.eyebrow}</span>
+        </nav>
+        <p className="page-banner-eyebrow">{info.eyebrow}</p>
+        <h1 className="page-banner-title">{info.title}</h1>
+        <p className="page-banner-text">{info.text}</p>
+      </div>
+    </section>
+  );
+}
 
 function Hero() {
   return (
@@ -37,18 +74,18 @@ function Hero() {
             <span className="text-amber-400 text-xs sm:text-sm font-semibold tracking-[0.25em] uppercase">Sélection Homme</span>
           </div>
           <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-4">L'Élégance<br /><span className="text-amber-400">à vos pieds</span></h1>
-          <p className="text-gray-300 text-base sm:text-lg leading-relaxed mb-8 max-w-md">Sport, ville, baskets, mocassins, derbies, richelieux, boots, sandales et chaussons : trouvez la paire qui accompagne chaque moment de votre journée. Livraison gratuite sur tout Dakar.</p>
+          <p className="text-gray-300 text-base sm:text-lg leading-relaxed mb-8 max-w-md">Sport, ville, baskets, mocassins, derbies, richelieux, boots, sandales et chaussons : trouvez la paire qui accompagne chaque moment de votre journée.</p>
           <div className="flex flex-wrap gap-4">
-            <a href="#catalogue" className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-black font-bold px-6 py-3.5 rounded-full transition-all duration-300 hover:shadow-xl hover:shadow-amber-500/30 hover:scale-105 text-sm sm:text-base">
+            <Link to="/#catalogue" className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-black font-bold px-6 py-3.5 rounded-full transition-all duration-300 hover:shadow-xl hover:shadow-amber-500/30 hover:scale-105 text-sm sm:text-base">
               Voir le catalogue <FiArrowRight size={16} />
-            </a>
+            </Link>
             <Link to="/promotions" className="flex items-center gap-2 border border-white/30 hover:border-amber-400 text-white hover:text-amber-400 font-medium px-6 py-3.5 rounded-full transition-all duration-300 text-sm sm:text-base">
               Voir les promotions
             </Link>
           </div>
           <div className="mt-8 flex items-center gap-2 text-gray-400 text-sm">
             <FiMapPin size={14} className="text-amber-400 shrink-0" />
-            <span>Boutique physique à <strong className="text-white">Colobane, Dakar</strong></span>
+            <span>Boutique à <strong className="text-white">Colobane</strong></span>
           </div>
         </div>
       </div>
@@ -56,9 +93,9 @@ function Hero() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
             {[
-              [<FiTruck size={16} key="t" />, 'Livraison sur tout Dakar', 'Gratuite, 24 à 72h'],
+              [<FiTruck size={16} key="t" />, 'Livraison gratuite', 'Partout à Dakar, au plus vite'],
               [<FiShield size={16} key="s" />, 'Paiement à la livraison', 'Espèces, Wave ou Orange Money'],
-              [<FiMapPin size={16} key="m" />, 'Boutique à Colobane', 'Ouvert 7j/7']
+              [<FiMapPin size={16} key="m" />, 'Retrait en boutique', 'Ouvert 7j/7']
             ].map(([icon, title, note]) => (
               <div key={title} className="flex items-center gap-3 sm:justify-center py-3 sm:px-6">
                 <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center shrink-0 text-amber-400">{icon}</div>
@@ -78,9 +115,9 @@ function Hero() {
 function Features() {
   const items = [
     [<FiShield size={22} key="q" />, 'bg-amber-50', 'text-amber-500', 'Qualité choisie', 'Chaussures et matières sélectionnées avec soin'],
-    [<FiTruck size={22} key="l" />, 'bg-blue-50', 'text-blue-500', 'Livraison Dakar', 'Livraison gratuite sur tout Dakar en 24 à 72h via nos livreurs'],
+    [<FiTruck size={22} key="l" />, 'bg-blue-50', 'text-blue-500', 'Livraison offerte', 'Le plus vite possible, via nos livreurs'],
     [<FiRefreshCw size={22} key="e" />, 'bg-green-50', 'text-green-500', 'Échange facile', 'Pointure incorrecte ? Échangez votre paire sans tracas'],
-    [<FiStar size={22} key="c" />, 'bg-purple-50', 'text-purple-500', 'Conseil personnalisé', 'Une équipe à votre écoute sur WhatsApp pour bien choisir']
+    [<FiStar size={22} key="c" />, 'bg-purple-50', 'text-purple-500', 'Conseil personnalisé', 'Un conseil direct sur WhatsApp pour bien choisir']
   ];
   return (
     <section className="bg-gray-50 py-12 sm:py-16 border-y border-gray-100">
@@ -101,21 +138,23 @@ function Features() {
   );
 }
 
-function ContactSection() {
+function ContactSection({ withHeader = true }) {
   const { settings } = useShop();
   const phone = settings.telephone_admin || '+221767486627';
   const message = "Bonjour Univers Shoes ! J'ai une question sur vos chaussures.";
   return (
     <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-      <div className="text-center mb-10">
-        <div className="flex items-center justify-center gap-3 mb-3">
-          <div className="w-12 h-0.5 bg-amber-400"></div>
-          <span className="text-amber-500 text-xs font-bold tracking-[0.25em] uppercase">Une question ?</span>
-          <div className="w-12 h-0.5 bg-amber-400"></div>
+      {withHeader && (
+        <div className="text-center mb-10">
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <div className="w-12 h-0.5 bg-amber-400"></div>
+            <span className="text-amber-500 text-xs font-bold tracking-[0.25em] uppercase">Une question ?</span>
+            <div className="w-12 h-0.5 bg-amber-400"></div>
+          </div>
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-gray-900">Contactez Univers Shoes</h2>
+          <p className="text-gray-500 mt-2 text-sm sm:text-base max-w-xl mx-auto">Conseil pointure, disponibilité, livraison ou échange : écrivez-nous, nous vous répondons dès que possible.</p>
         </div>
-        <h2 className="font-display text-3xl sm:text-4xl font-bold text-gray-900">Contactez Univers Shoes</h2>
-        <p className="text-gray-500 mt-2 text-sm sm:text-base max-w-xl mx-auto">Conseil pointure, disponibilité, livraison ou échange : écrivez-nous, nous vous répondons rapidement.</p>
-      </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
         <div className="contact-card">
           <div className="contact-icon contact-icon-green"><FaWhatsapp size={22} /></div>
@@ -129,14 +168,14 @@ function ContactSection() {
           <div className="contact-icon contact-icon-amber"><FiMail size={22} /></div>
           <div>
             <h3>E-mail</h3>
-            <p>Pour les demandes détaillées, nous répondons sous 24h.</p>
+            <p>Pour toute demande écrite.</p>
             {settings.email_admin && <a href={'mailto:' + settings.email_admin} className="contact-link break-all">{settings.email_admin} <FiArrowRight size={14} /></a>}
           </div>
         </div>
         <div className="contact-card">
           <div className="contact-icon contact-icon-dark"><FiMapPin size={22} /></div>
           <div>
-            <h3>Boutique Colobane</h3>
+            <h3>Notre boutique</h3>
             <p>{settings.adresse}</p>
             <p className="mt-2 text-sm text-gray-500">Venez essayer votre pointure sur place.</p>
           </div>
@@ -236,8 +275,8 @@ export default function HomePage({ mode = 'home' }) {
   const headingSubtitle = offline
     ? 'Catalogue momentanément indisponible.'
     : mode === 'promotions'
-      ? `${promoCount} paire${promoCount > 1 ? 's' : ''} en promotion, livraison gratuite sur tout Dakar`
-      : `${products.length} paire${products.length > 1 ? 's' : ''} disponible${products.length > 1 ? 's' : ''}, livraison gratuite sur tout Dakar`;
+      ? `${promoCount} paire${promoCount > 1 ? 's' : ''} en promotion, livraison gratuite`
+      : `${products.length} paire${products.length > 1 ? 's' : ''} disponible${products.length > 1 ? 's' : ''}, livraison gratuite`;
 
   function resetFilters() {
     setSearch('');
@@ -248,8 +287,14 @@ export default function HomePage({ mode = 'home' }) {
 
   return (
     <main>
-      <Hero />
-      <Features />
+      {mode === 'home' ? (
+        <>
+          <Hero />
+          <Features />
+        </>
+      ) : (
+        <PageBanner mode={mode} />
+      )}
 
       {mode === 'home' && featured.length > 0 && (
         <section id="coups-de-coeur" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
@@ -270,17 +315,17 @@ export default function HomePage({ mode = 'home' }) {
         </section>
       )}
 
-      {mode === 'contact' ? <ContactSection /> : (
+      {mode === 'contact' ? <ContactSection withHeader={false} /> : (
         <>
           {mode === 'brands' && (
-            <section id="brands-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
+            <section id="brands-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12">
               <div className="text-center mb-8">
                 <div className="flex items-center justify-center gap-3 mb-3">
                   <div className="w-12 h-0.5 bg-amber-400"></div>
                   <span className="text-amber-500 text-xs font-bold tracking-[0.25em] uppercase">Nos Marques</span>
                   <div className="w-12 h-0.5 bg-amber-400"></div>
                 </div>
-                <h2 className="font-display text-3xl sm:text-4xl font-bold text-gray-900">Les marques de la boutique</h2>
+                <h2 className="font-display text-3xl sm:text-4xl font-bold text-gray-900">Choisir une marque</h2>
                 <p className="text-gray-500 mt-2 text-sm sm:text-base">Sélectionnez une marque pour filtrer le catalogue.</p>
               </div>
               <div id="brand-pills" className="flex flex-wrap justify-center gap-3">
@@ -297,7 +342,7 @@ export default function HomePage({ mode = 'home' }) {
             </section>
           )}
 
-          <section id="catalogue" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <section id="catalogue" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
             <div className="text-center mb-10">
               <div className="flex items-center justify-center gap-3 mb-3">
                 <div className="w-12 h-0.5 bg-amber-400"></div>

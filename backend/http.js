@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  constructor(status, message, expose = false) {
     super(message);
     this.status = status;
+    this.expose = expose === true;
   }
 }
 
@@ -41,6 +42,7 @@ export function errorHandler(error, _req, res, next) {
     return res.status(503).json({ success: false, message: 'Service temporairement indisponible.' });
   }
   const status = error.status >= 400 && error.status <= 599 ? error.status : 500;
+  const safe = status < 500 || error.expose === true;
   if (status >= 500) console.error('API:', error.code || error.name);
-  return res.status(status).json({ success: false, message: status < 500 ? error.message : 'Service temporairement indisponible.' });
+  return res.status(status).json({ success: false, message: safe ? error.message : 'Service temporairement indisponible.' });
 }

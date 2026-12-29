@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  FiActivity, FiArrowRight, FiBarChart2, FiCheck, FiChevronLeft, FiChevronRight, FiClock,
+  FiActivity, FiArrowRight, FiBarChart2, FiBell, FiCheck, FiChevronLeft, FiChevronRight, FiClock,
   FiCopy, FiEdit2, FiExternalLink, FiEye, FiFolder, FiGrid, FiHeart, FiImage, FiLink, FiList,
   FiLock, FiLogOut, FiMail, FiMapPin, FiPackage, FiPhone, FiPlus, FiRefreshCw, FiSave, FiSend,
-  FiSettings, FiShare2, FiShoppingBag, FiStar, FiTrash2, FiUploadCloud, FiUsers, FiX
+  FiSettings, FiShare2, FiShoppingBag, FiStar, FiTrash2, FiUploadCloud, FiUsers, FiVolume2, FiVolumeX, FiX
 } from 'react-icons/fi';
 import { FaFacebookF, FaWhatsapp } from 'react-icons/fa';
 import { api } from '../lib/api.js';
@@ -18,6 +18,18 @@ const statusLabels = {
   en_route: 'En route', livre: 'Livré', annule: 'Annulé'
 };
 const paymentShort = { livraison: 'À la livraison', wave: 'Wave', orange_money: 'Orange Money' };
+const SOUND_KEY = 'univers-shoes.admin.sound';
+// Contexte audio partagé entre la connexion et le tableau de bord pour que le son soit prêt dès la première commande.
+let sharedAudio = null;
+
+function primeAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    sharedAudio = sharedAudio || new Ctx();
+    if (sharedAudio.state === 'suspended') sharedAudio.resume();
+  } catch { /* audio indisponible */ }
+}
 const paymentFull = { livraison: 'Paiement à la livraison', wave: 'Wave', orange_money: 'Orange Money' };
 const channels = { facebook: 'Facebook', instagram: 'Instagram', both: 'Facebook et Instagram' };
 const sectionTitles = {
@@ -130,6 +142,16 @@ function AdminAuth({ mode, request, navigate }) {
   const [checking, setChecking] = useState(setup);
 
   useEffect(() => {
+    const unlock = () => primeAudio();
+    document.addEventListener('pointerdown', unlock, { passive: true });
+    document.addEventListener('keydown', unlock);
+    return () => {
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!setup) return;
     let cancelled = false;
     request('/auth/setup', { public: true })
@@ -148,6 +170,7 @@ function AdminAuth({ mode, request, navigate }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting) return;
+    primeAudio();
     setSubmitting(true);
     setMessage('');
     try {
@@ -180,7 +203,7 @@ function AdminAuth({ mode, request, navigate }) {
             <li><FiCheck size={14} /> Liens de partage et boosts Facebook suivis</li>
           </ul>
         </div>
-        <div className="adm-login-foot">Univers Shoes · Colobane, Dakar</div>
+        <div className="adm-login-foot">Univers Shoes</div>
       </aside>
       <section className="adm-login-panel">
         <div className="adm-login-head">
@@ -279,7 +302,7 @@ function DashboardSection({ data, onOpenOrder }) {
       </div>
       <article className="adm-card">
         <h2>Coordonnées du vendeur</h2>
-        <p className="adm-muted adm-mb">Visibles par le client pour vous joindre. Chaque nouvelle commande déclenche une alerte ici toutes les 15 secondes.</p>
+        <p className="adm-muted adm-mb">Ces coordonnées sont visibles par le client pour vous joindre. Toute nouvelle commande déclenche un bandeau, un son et une alerte dans le navigateur, vérifiée toutes les 5 secondes.</p>
         <div className="adm-seller-grid">
           <div><span>Téléphone / WhatsApp</span><strong>{phone ? <a href={waHref(phone)} target="_blank" rel="noopener noreferrer">{phone}</a> : 'Non renseigné'}</strong></div>
           <div><span>E-mail</span><strong>{email ? <a href={'mailto:' + email}>{email}</a> : 'Non renseigné'}</strong></div>
@@ -1195,15 +1218,22 @@ export default function AdminApp({ mode = 'dashboard' }) {
   const [orderDetail, setOrderDetail] = useState(null);
   const [confirmMessage, setConfirmMessage] = useState('');
   const [notifPermission, setNotifPermission] = useState(() => (typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'));
+  const [newOrders, setNewOrders] = useState([]);
+  const [alertSound, setAlertSound] = useState(() => {
+    try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch { return true; }
+  });
   const toastTimer = useRef(null);
-  const audioContext = useRef(null);
   const knownOrders = useRef(null);
   const versionRef = useRef(0);
   const sectionRef = useRef('dashboard');
   const orderFilterRef = useRef('');
   const confirmResolver = useRef(null);
   const profileRef = useRef(null);
+  const alertSoundRef = useRef(alertSound);
   profileRef.current = profile;
+  alertSoundRef.current = alertSound;
+
+  const hasNewOrders = newOrders.length > 0;
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -1215,6 +1245,9 @@ export default function AdminApp({ mode = 'dashboard' }) {
 
   const handleUnauthorized = useCallback(() => {
     localStorage.removeItem(tokenKey);
+    knownOrders.current = null;
+    setNewOrders([]);
+    setBadge(0);
     setProfile(null);
     navigate('/admin/login', { replace: true });
   }, [navigate]);
@@ -1234,33 +1267,27 @@ export default function AdminApp({ mode = 'dashboard' }) {
     }
   }, [handleUnauthorized]);
 
-  const unlockAudio = useCallback(() => {
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      audioContext.current = audioContext.current || new Ctx();
-      if (audioContext.current.state === 'suspended') audioContext.current.resume();
-    } catch { /* audio indisponible */ }
-  }, []);
+  const unlockAudio = useCallback(() => primeAudio(), []);
 
   const beep = useCallback(() => {
     try {
       unlockAudio();
-      const context = audioContext.current;
+      const context = sharedAudio;
       if (!context) return;
+      if (context.state === 'suspended') context.resume();
       const now = context.currentTime;
-      [0, 0.22].forEach((offset, index) => {
+      [0, 0.2, 0.4, 0.6].forEach((offset, index) => {
         const oscillator = context.createOscillator();
         const gain = context.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.value = index ? 1175 : 880;
+        oscillator.type = 'triangle';
+        oscillator.frequency.setValueAtTime(index % 2 ? 1046.5 : 783.99, now + offset);
         gain.gain.setValueAtTime(0.0001, now + offset);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + offset + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
         oscillator.connect(gain);
         gain.connect(context.destination);
         oscillator.start(now + offset);
-        oscillator.stop(now + offset + 0.2);
+        oscillator.stop(now + offset + 0.18);
       });
     } catch { /* audio indisponible */ }
   }, [unlockAudio]);
@@ -1268,8 +1295,9 @@ export default function AdminApp({ mode = 'dashboard' }) {
   const notifyNewOrder = useCallback(order => {
     const title = 'Nouvelle commande ' + order.reference;
     const body = `${order.client_prenom} ${order.client_nom} · ${formatPrice(order.total)} · ${paymentShort[order.mode_paiement] ?? ''}`;
+    setNewOrders(current => (current.some(item => item.id === order.id) ? current : [order, ...current]));
     notify(title + ' : ' + body, 8000);
-    beep();
+    if (alertSoundRef.current) beep();
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {
         const notification = new Notification(title, { body, tag: 'univers-shoes-' + order.id });
@@ -1344,9 +1372,9 @@ export default function AdminApp({ mode = 'dashboard' }) {
   }, [mode]);
 
   useEffect(() => {
-    if (!profile) return;
-    const interval = setInterval(async () => {
-      if (!profileRef.current || document.hidden) return;
+    if (!profile) return undefined;
+    const checkOrders = async () => {
+      if (!profileRef.current) return;
       try {
         const recent = await request('/admin/dashboard');
         setBadge(recent.nouveaux ?? 0);
@@ -1360,25 +1388,42 @@ export default function AdminApp({ mode = 'dashboard' }) {
           if (current === 'dashboard' || current === 'orders' || current === 'clients') loadSection(current);
         }
       } catch { /* le sondage réessaiera au prochain cycle */ }
-    }, 15000);
-    const onVisibility = () => {
-      if (!document.hidden) {
-        request('/admin/dashboard').then(recent => setBadge(recent.nouveaux ?? 0)).catch(() => {});
-      }
     };
+    const interval = setInterval(checkOrders, 5000);
+    const onVisibility = () => { if (!document.hidden) checkOrders(); };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', checkOrders);
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', checkOrders);
     };
   }, [profile, request, loadSection, notifyNewOrder]);
 
   useEffect(() => {
-    if (!profile) return undefined;
+    if (!hasNewOrders) return undefined;
+    const base = 'Espace vendeur | Univers Shoes';
+    let showAlert = true;
+    document.title = 'Nouvelle commande ! | Univers Shoes';
+    const timer = setInterval(() => {
+      showAlert = !showAlert;
+      document.title = showAlert ? 'Nouvelle commande ! | Univers Shoes' : base;
+    }, 1200);
+    return () => {
+      clearInterval(timer);
+      document.title = base;
+    };
+  }, [hasNewOrders]);
+
+  useEffect(() => {
     const unlock = () => unlockAudio();
-    document.addEventListener('pointerdown', unlock, { once: true });
-    return () => document.removeEventListener('pointerdown', unlock);
-  }, [profile, unlockAudio]);
+    document.addEventListener('pointerdown', unlock, { passive: true });
+    document.addEventListener('keydown', unlock);
+    return () => {
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('keydown', unlock);
+    };
+  }, [unlockAudio]);
 
   function askConfirm(message) {
     return new Promise(resolve => {
@@ -1396,17 +1441,55 @@ export default function AdminApp({ mode = 'dashboard' }) {
 
   function logout() {
     localStorage.removeItem(tokenKey);
+    knownOrders.current = null;
+    setNewOrders([]);
+    setBadge(0);
     setProfile(null);
     navigate('/admin/login', { replace: true });
   }
 
+  function dismissNewOrder(id) {
+    setNewOrders(current => current.filter(order => order.id !== id));
+  }
+
+  async function openNewOrder(order) {
+    dismissNewOrder(order.id);
+    orderFilterRef.current = '';
+    setOrderFilter('');
+    await loadSection('orders');
+    openOrder(order.id);
+  }
+
+  function showPendingOrders() {
+    orderFilterRef.current = 'nouveau';
+    setOrderFilter('nouveau');
+    loadSection('orders');
+  }
+
+  function toggleSound() {
+    const next = !alertSound;
+    setAlertSound(next);
+    try { localStorage.setItem(SOUND_KEY, next ? '1' : '0'); } catch { /* stockage indisponible */ }
+    if (next) {
+      unlockAudio();
+      beep();
+      notify('Son des nouvelles commandes activé.');
+    } else {
+      notify('Son des nouvelles commandes coupé.');
+    }
+  }
+
   async function requestAlerts() {
     unlockAudio();
-    if (typeof Notification === 'undefined') return;
+    if (typeof Notification === 'undefined') {
+      notify('Notifications du navigateur indisponibles. Le bandeau et le son restent actifs.', 5000);
+      return;
+    }
     try {
       const permission = await Notification.requestPermission();
       setNotifPermission(permission);
       if (permission === 'granted') { notify('Alertes activées pour les nouvelles commandes.'); beep(); }
+      else if (permission === 'denied') notify('Notifications refusées par le navigateur. Le bandeau et le son restent actifs.', 5000);
     } catch { /* autorisation refusée */ }
   }
 
@@ -1513,6 +1596,25 @@ export default function AdminApp({ mode = 'dashboard' }) {
 
   return (
     <div className="adm">
+      {newOrders.length > 0 && (
+        <div className="adm-order-alert-stack" role="alert" aria-live="assertive">
+          {newOrders.slice(0, 3).map(order => (
+            <div key={order.id} className="adm-order-alert">
+              <div className="adm-order-alert-icon"><FiBell size={22} /></div>
+              <div className="adm-order-alert-body">
+                <span>Nouvelle commande</span>
+                <strong>{order.reference} · {formatPrice(order.total)}</strong>
+                <p>{order.client_prenom} {order.client_nom} · {paymentShort[order.mode_paiement] ?? order.mode_paiement}</p>
+              </div>
+              <div className="adm-order-alert-actions">
+                <button type="button" className="adm-btn adm-btn-gold adm-btn-sm" onClick={() => openNewOrder(order)}><FiEye size={15} /> Voir la commande</button>
+                <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={() => dismissNewOrder(order.id)}>Plus tard</button>
+              </div>
+            </div>
+          ))}
+          {newOrders.length > 3 && <div className="adm-order-alert-more">+ {newOrders.length - 3} autre(s) nouvelle(s) commande(s)</div>}
+        </div>
+      )}
       <aside className="adm-side">
         <a className="adm-wordmark" href="/" target="_blank" rel="noopener noreferrer">UNIVERS<span>SHOES</span></a>
         <div className="adm-side-label">Espace vendeur</div>
@@ -1539,7 +1641,22 @@ export default function AdminApp({ mode = 'dashboard' }) {
             <h1>{title}</h1>
           </div>
           <div className="adm-topbar-actions">
-            {notifPermission === 'default' && <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={requestAlerts}>Activer les alertes</button>}
+            {badge > 0 && (
+              <button type="button" className="adm-btn adm-btn-gold adm-btn-sm" onClick={showPendingOrders}>
+                <FiBell size={14} /> {badge} commande{badge > 1 ? 's' : ''} à traiter
+              </button>
+            )}
+            <button
+              type="button"
+              className={'adm-btn adm-btn-outline adm-btn-sm' + (alertSound ? '' : ' adm-sound-off')}
+              onClick={toggleSound}
+              aria-pressed={alertSound}
+              title={alertSound ? 'Couper le son des nouvelles commandes' : 'Activer le son des nouvelles commandes'}
+            >
+              {alertSound ? <FiVolume2 size={14} /> : <FiVolumeX size={14} />}
+              <span className="adm-sound-label">Son {alertSound ? 'activé' : 'coupé'}</span>
+            </button>
+            {notifPermission === 'default' && <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={requestAlerts}><FiBell size={14} /> Activer les alertes</button>}
             <a className="adm-topbar-link" href="/" target="_blank" rel="noopener noreferrer">Voir la boutique <FiExternalLink size={13} /></a>
             <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={logout}><FiLogOut size={14} /> Déconnexion</button>
           </div>

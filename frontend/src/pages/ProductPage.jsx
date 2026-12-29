@@ -334,7 +334,7 @@ export default function ProductPage() {
             <div className="product-reassurance">
               <div><FiTruck size={18} /><span><strong>Livraison gratuite</strong> sur tout Dakar</span></div>
               <div><FiShield size={18} /><span><strong>Paiement à la livraison</strong> ou Mobile Money</span></div>
-              <div><FiRefreshCw size={18} /><span><strong>Échange facilité</strong> sous 48 heures</span></div>
+              <div><FiRefreshCw size={18} /><span><strong>Échange facilité</strong> après réception</span></div>
             </div>
 
             <div className="product-share">

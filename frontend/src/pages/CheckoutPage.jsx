@@ -217,7 +217,7 @@ export default function CheckoutPage() {
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-gray-900">Commande envoyée !</h2>
               <p id="success-text" className="text-sm text-gray-500 mt-3 leading-relaxed">
-                Merci {prenom} ! Votre commande {lastOrder.reference} a bien été enregistrée et transmise au vendeur. Il vous contactera sur WhatsApp pour organiser la livraison gratuite.
+                Merci {prenom} ! Votre commande {lastOrder.reference} a bien été enregistrée et transmise au vendeur. Il vous contactera pour organiser la livraison gratuite.
               </p>
               <div id="success-recap" className="mt-6 bg-gray-50 rounded-2xl p-5 text-left space-y-2.5">
                 {rows.map(([label, value]) => (
@@ -234,7 +234,7 @@ export default function CheckoutPage() {
                 </a>
                 <Link to="/" className="inline-flex items-center justify-center gap-2 bg-black hover:bg-amber-500 hover:text-black text-white font-semibold px-6 py-3.5 rounded-xl text-sm transition-colors">Continuer mes achats</Link>
               </div>
-              <p className="text-xs text-gray-400 mt-5 leading-relaxed">Le vendeur a reçu votre commande et une notification sur son tableau de bord. Il vous contactera sur WhatsApp pour organiser la livraison.</p>
+              <p className="text-xs text-gray-400 mt-5 leading-relaxed">Le vendeur a reçu votre commande. Il vous contactera pour organiser la livraison gratuite.</p>
             </div>
           </div>
         </div>
@@ -418,9 +418,8 @@ export default function CheckoutPage() {
                   <div className="flex justify-between font-bold text-lg border-t border-gray-100 pt-3"><span>Total</span><span className="text-black">{formatPrice(total)}</span></div>
                 </div>
                 <div className="mt-5 bg-gray-50 rounded-xl p-4 space-y-2">
-                  <p className="text-xs font-semibold text-gray-700 flex items-center gap-1"><FiTruck size={13} className="text-amber-500" />Livraison disponible</p>
-                  <p className="text-xs text-gray-500">Sur tout Dakar, livraison gratuite. Paiement à la réception à Colobane ou via nos livreurs.</p>
-                  <p className="text-xs text-gray-500">Délai : 24 à 72h selon votre zone.</p>
+                  <p className="text-xs font-semibold text-gray-700 flex items-center gap-1"><FiTruck size={13} className="text-amber-500" />Livraison gratuite</p>
+                  <p className="text-xs text-gray-500">Sur tout Dakar, le plus vite possible. Paiement à la réception ou Mobile Money.</p>
                 </div>
               </div>
             </div>
