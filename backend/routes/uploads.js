@@ -41,7 +41,9 @@ export async function uploadGet(req, res) {
     'Content-Type': row.mime,
     'Content-Length': String(row.donnee.length),
     'Cache-Control': 'public, max-age=31536000, immutable',
-    'X-Content-Type-Options': 'nosniff'
+    'X-Content-Type-Options': 'nosniff',
+    // La vitrine peut être servie par un autre domaine (Vercel) que l'API.
+    'Cross-Origin-Resource-Policy': 'cross-origin'
   });
   res.send(row.donnee);
 }
