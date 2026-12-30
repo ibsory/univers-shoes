@@ -7,10 +7,33 @@ import {
 
 const ShopContext = createContext(null);
 
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Charge le catalogue, les réglages et les codes promo actifs.
+// Sur Render, le service peut démarrer lentement après une mise en veille : on retente avant d'afficher l'erreur.
+async function fetchCatalog() {
+  const requests = () => Promise.allSettled([
+    api('/settings', { timeout: 15000 }),
+    api('/products?limit=500', { timeout: 15000 }),
+    api('/categories', { timeout: 15000 }),
+    api('/promo-codes', { timeout: 15000 })
+  ]);
+  let results = await requests();
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const products = results[1];
+    const starting = products.status === 'rejected' && (products.reason?.offline || products.reason?.status === 503);
+    if (!starting) break;
+    await wait(2500 * (attempt + 1));
+    results = await requests();
+  }
+  return results;
+}
+
 export function ShopProvider({ children }) {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [promoCodes, setPromoCodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [offline, setOffline] = useState(false);
   const [cart, setCart] = useState([]);
@@ -30,9 +53,10 @@ export function ShopProvider({ children }) {
     toastTimer.current = setTimeout(() => setToast(current => ({ ...current, message: '' })), duration);
   }, []);
 
-  const applyCatalog = useCallback((list, rawSettings, rawCategories) => {
+  const applyCatalog = useCallback((list, rawSettings, rawCategories, rawPromoCodes) => {
     if (rawSettings) setSettings(normalizeSettings(rawSettings));
     if (Array.isArray(rawCategories)) setCategories(rawCategories);
+    if (Array.isArray(rawPromoCodes)) setPromoCodes(rawPromoCodes);
     if (Array.isArray(list)) {
       setProducts(list);
       setOffline(false);
@@ -50,17 +74,18 @@ export function ShopProvider({ children }) {
     }
   }, []);
 
-  const loadCatalog = useCallback(async () => {
-    const [settingsResult, productsResult, categoriesResult] = await Promise.allSettled([
-      api('/settings'), api('/products?limit=500'), api('/categories')
-    ]);
+  const applyResults = useCallback(results => {
+    const [settingsResult, productsResult, categoriesResult, promosResult] = results;
     applyCatalog(
       productsResult.status === 'fulfilled' && Array.isArray(productsResult.value) ? productsResult.value : null,
       settingsResult.status === 'fulfilled' ? settingsResult.value : null,
-      categoriesResult.status === 'fulfilled' && Array.isArray(categoriesResult.value) ? categoriesResult.value : null
+      categoriesResult.status === 'fulfilled' && Array.isArray(categoriesResult.value) ? categoriesResult.value : null,
+      promosResult.status === 'fulfilled' && Array.isArray(promosResult.value) ? promosResult.value : null
     );
     return productsResult.status === 'fulfilled';
   }, [applyCatalog]);
+
+  const loadCatalog = useCallback(async () => applyResults(await fetchCatalog()), [applyResults]);
 
   useEffect(() => {
     if (loaded.current) return;
@@ -138,15 +163,8 @@ export function ShopProvider({ children }) {
   }, [showToast]);
 
   const refreshCatalog = useCallback(async () => {
-    const [settingsResult, productsResult, categoriesResult] = await Promise.allSettled([
-      api('/settings'), api('/products?limit=500'), api('/categories')
-    ]);
-    applyCatalog(
-      productsResult.status === 'fulfilled' && Array.isArray(productsResult.value) ? productsResult.value : null,
-      settingsResult.status === 'fulfilled' ? settingsResult.value : null,
-      categoriesResult.status === 'fulfilled' && Array.isArray(categoriesResult.value) ? categoriesResult.value : null
-    );
-  }, [applyCatalog]);
+    applyResults(await fetchCatalog());
+  }, [applyResults]);
 
   const value = useMemo(() => {
     const subtotal = cart.reduce((sum, item) => sum + priceOf(item.product) * item.quantite, 0);
@@ -154,7 +172,7 @@ export function ShopProvider({ children }) {
     const threshold = Number(settings.livraison_gratuite) || 0;
     const delivery = fee <= 0 ? 0 : (threshold > 0 && subtotal >= threshold ? 0 : fee);
     return {
-      settings, products, categories, loading, offline, cart, favorites,
+      settings, products, categories, promoCodes, loading, offline, cart, favorites,
       favoriteProducts: products.filter(product => favorites.includes(product.id)),
       cartCount: cart.reduce((sum, item) => sum + item.quantite, 0),
       totals: { subtotal, delivery, total: subtotal + delivery },
@@ -163,7 +181,7 @@ export function ShopProvider({ children }) {
       refreshCatalog, loadCatalog
     };
   }, [
-    settings, products, categories, loading, offline, cart, favorites, drawerOpen, infoKey, toast,
+    settings, products, categories, promoCodes, loading, offline, cart, favorites, drawerOpen, infoKey, toast,
     showToast, addToCart, changeQuantity, removeFromCart, clearCart, toggleFavorite, removeAllFavorites,
     refreshCatalog, loadCatalog
   ]);

@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  FiArrowRight, FiArrowUp, FiCheck, FiClock, FiExternalLink, FiHeart, FiInfo, FiMail, FiMapPin,
-  FiMenu, FiMessageCircle, FiMinus, FiPackage, FiPhone, FiPlus, FiShield, FiShoppingBag,
+  FiArrowRight, FiArrowUp, FiCheck, FiClock, FiExternalLink, FiHeart, FiLock, FiMail, FiMapPin,
+  FiMenu, FiMessageCircle, FiMinus, FiPackage, FiPhone, FiPlus, FiShoppingBag,
   FiTag, FiTrash2, FiTruck, FiX
 } from 'react-icons/fi';
 import { FaFacebookF, FaInstagram, FaTiktok, FaWhatsapp } from 'react-icons/fa';
 import { useShop } from '../context/ShopContext.jsx';
 import {
   DEFAULT_SETTINGS, assetUrl, bubbleKey, formatPhone, formatPrice, itemKey, paymentMethods,
-  priceOf, promoKey, telHref, waHref
+  priceOf, promoKey, telHref, tokenKey, waHref
 } from '../lib/shop.js';
 
 const navLinks = [
@@ -25,10 +25,11 @@ function highlightPercents(text) {
 }
 
 function PromoBar() {
-  const { settings } = useShop();
+  const { settings, promoCodes } = useShop();
   const [closed, setClosed] = useState(() => sessionStorage.getItem(promoKey) === '1');
   const text = settings.promo_texte;
-  const code = settings.promo_code;
+  // Seuls les vrais codes actifs (table promo_codes) sont affichés dans la bannière.
+  const code = promoCodes[0]?.code || '';
   if (closed || (!text && !code)) return null;
   const cut = text.indexOf(':');
   const head = (cut > 0 ? text.slice(0, cut) : text).replace(/[:\s]+$/, '');
@@ -76,9 +77,25 @@ function TopBar() {
 function Header() {
   const { cartCount, favorites } = useShop();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bump, setBump] = useState(false);
   const location = useLocation();
+  const previousCount = useRef(cartCount);
+  // Lien discret vers l'espace vendeur, visible uniquement si une session vendeur existe déjà.
+  let sellerMode = false;
+  try { sellerMode = Boolean(localStorage.getItem(tokenKey)); } catch { sellerMode = false; }
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    if (cartCount > previousCount.current) {
+      setBump(true);
+      const timer = setTimeout(() => setBump(false), 450);
+      previousCount.current = cartCount;
+      return () => clearTimeout(timer);
+    }
+    previousCount.current = cartCount;
+    return undefined;
+  }, [cartCount]);
 
   return (
     <header className="sticky top-0 z-50 transition-all duration-300 bg-white shadow-sm">
@@ -106,6 +123,11 @@ function Header() {
             ))}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
+            {sellerMode && (
+              <Link to="/admin" className="seller-link" title="Accéder à l'espace vendeur">
+                <FiLock size={13} /> Espace vendeur
+              </Link>
+            )}
             <Link to="/favoris" className="fav-pill" aria-label={'Mes favoris, ' + favorites.length + ' chaussure' + (favorites.length > 1 ? 's' : '')}>
               <FiHeart size={18} fill={favorites.length ? 'currentColor' : 'none'} />
               <span className="hidden lg:inline">Favoris</span>
@@ -120,7 +142,7 @@ function Header() {
               <FiShoppingBag size={18} />
               <span className="hidden sm:inline">Panier</span>
               {cartCount > 0 && (
-                <span id="cart-badge" className="absolute -top-2 -right-2 bg-amber-500 group-hover:bg-black text-black group-hover:text-amber-500 text-xs font-bold min-w-5 h-5 px-1 rounded-full flex items-center justify-center transition-colors">
+                <span id="cart-badge" className={'absolute -top-2 -right-2 bg-amber-500 group-hover:bg-black text-black group-hover:text-amber-500 text-xs font-bold min-w-5 h-5 px-1 rounded-full flex items-center justify-center transition-colors' + (bump ? ' cart-pulse' : '')}>
                   {cartCount}
                 </span>
               )}
@@ -155,6 +177,11 @@ function Header() {
           <Link to="/favoris" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 py-3 px-4 text-gray-700 font-medium hover:bg-amber-50 hover:text-amber-600 rounded-lg transition-colors">
             <FiHeart size={16} /> Mes favoris {favorites.length > 0 ? '(' + favorites.length + ')' : ''}
           </Link>
+          {sellerMode && (
+            <Link to="/admin" onClick={() => setMenuOpen(false)} className="seller-link-mobile">
+              <FiLock size={15} /> Espace vendeur
+            </Link>
+          )}
         </nav>
       </div>
     </header>

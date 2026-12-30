@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "https://univers-shoes.onrender.com/sitemap.xml" },
+    { "source": "/b/:id", "destination": "https://univers-shoes.onrender.com/b/:id" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

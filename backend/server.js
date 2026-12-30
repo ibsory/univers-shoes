@@ -10,6 +10,7 @@ import { errorHandler, ok } from './http.js';
 import authRoutes from './routes/auth.js';
 import { productRouter, categoryRouter, settingsRouter } from './routes/catalog.js';
 import { orderRouter, abandonedRouter } from './routes/orders.js';
+import { promoRouter } from './routes/promos.js';
 import admin from './routes/admin.js';
 import { uploadRouter, uploadGet } from './routes/uploads.js';
 import { boostRouter, trackBoost } from './routes/boosts.js';
@@ -47,6 +48,7 @@ app.use('/api/products',productRouter);
 app.use('/api/categories',categoryRouter);
 app.use('/api/orders',orderRouter);
 app.use('/api/settings',settingsRouter);
+app.use('/api/promo-codes', promoRouter);
 app.use('/api/admin',admin);
 app.use('/api/abandoned-carts',abandonedRouter);
 app.use('/api/boosts',boostRouter);
@@ -191,7 +193,25 @@ app.use((req, res, next) => {
 });
 app.use(errorHandler);
 
+// Le schéma est idempotent : on l'applique au démarrage pour que les tables,
+// colonnes et réglages manquants soient créés automatiquement après un déploiement.
+async function autoMigrate() {
+  if (/^(0|false|no|off)$/i.test(process.env.AUTO_MIGRATE ?? '')) return;
+  let client;
+  try {
+    client = await db.connect();
+    await client.query(readFileSync(fileURLToPath(new URL('../database/schema.sql', import.meta.url)), 'utf8'));
+    console.log('Base de données à jour.');
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error('Schéma non appliqué automatiquement :', error.message);
+  } finally {
+    client?.release();
+  }
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  await autoMigrate();
   const port = Number(process.env.PORT || 5000);
   const server = app.listen(port,'0.0.0.0',() => console.log('Univers Shoes écoute sur le port ' + port));
   for (const signal of ['SIGTERM','SIGINT']) {

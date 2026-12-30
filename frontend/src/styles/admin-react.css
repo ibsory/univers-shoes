@@ -734,3 +734,46 @@
 .adm .bar-h-90 { height: 90%; }
 .adm .bar-h-95 { height: 95%; }
 .adm .bar-h-100 { height: 100%; }
+
+/* Codes promo et alertes vendeur */
+.adm-promo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.adm-promo-pill.on { background: var(--a-success-soft); color: var(--a-success); border: 1px solid #bbf7d0; }
+.adm-promo-pill.off { background: #f3f4f6; color: var(--a-muted); border: 1px solid var(--a-line); }
+.adm-alert-channels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.adm-alert-channel {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--a-line-soft);
+  border-radius: 12px;
+  background: #fafafa;
+}
+.adm-alert-channel strong { display: block; font-size: .8rem; color: var(--a-ink); }
+.adm-alert-channel small { display: block; margin-top: 2px; color: var(--a-muted); font-size: .67rem; line-height: 1.5; }
+.adm-alert-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--a-line-soft);
+  background: #fafafa;
+  font-size: .74rem;
+  line-height: 1.5;
+}
+.adm-alert-results .is-ok { color: var(--a-success); }
+.adm-alert-results .is-ko { color: var(--a-danger); }
+@media (max-width: 640px) {
+  .adm-alert-channels { grid-template-columns: 1fr; }
+}

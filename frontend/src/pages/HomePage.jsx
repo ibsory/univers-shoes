@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  FiArrowRight, FiClock, FiMail, FiMapPin, FiRefreshCw, FiSearch, FiShield,
-  FiSliders, FiStar, FiTruck
+  FiArrowRight, FiClock, FiMail, FiMapPin, FiPhone, FiRefreshCw, FiSearch, FiShield,
+  FiSliders, FiStar, FiTag, FiTruck
 } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import ProductCard from '../components/ProductCard.jsx';
 import { useShop } from '../context/ShopContext.jsx';
 import {
-  applyPageMeta, categoryName, categorySlug, formatPhone, isPromo, priceOf, waHref
+  applyPageMeta, categoryName, categorySlug, formatPhone, formatPrice, isPromo, priceOf, telHref, waHref
 } from '../lib/shop.js';
 
 const badgeRank = { new: 0, sale: 1, hot: 2, exclu: 3 };
@@ -157,11 +157,11 @@ function ContactSection({ withHeader = true }) {
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
         <div className="contact-card">
-          <div className="contact-icon contact-icon-green"><FaWhatsapp size={22} /></div>
+          <div className="contact-icon contact-icon-dark"><FiPhone size={22} /></div>
           <div>
-            <h3>WhatsApp</h3>
-            <p>Le moyen le plus rapide pour commander ou poser une question.</p>
-            <a href={waHref(phone, message)} target="_blank" rel="noopener noreferrer" className="contact-link">{formatPhone(phone)} <FiArrowRight size={14} /></a>
+            <h3>Téléphone</h3>
+            <p>Appelez-nous pour commander ou poser une question.</p>
+            <a href={telHref(phone)} className="contact-link">{formatPhone(phone)} <FiArrowRight size={14} /></a>
           </div>
         </div>
         <div className="contact-card">
@@ -199,7 +199,7 @@ function ContactSection({ withHeader = true }) {
 }
 
 export default function HomePage({ mode = 'home' }) {
-  const { products, categories, loading, offline, loadCatalog } = useShop();
+  const { products, categories, promoCodes, loading, offline, loadCatalog } = useShop();
   const [params] = useSearchParams();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -294,6 +294,30 @@ export default function HomePage({ mode = 'home' }) {
         </>
       ) : (
         <PageBanner mode={mode} />
+      )}
+
+      {mode === 'promotions' && promoCodes.length > 0 && (
+        <section id="codes-promo" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
+          <div className="promo-strip">
+            <div className="promo-strip-head"><FiTag size={15} /><span>Codes promo en cours</span></div>
+            <div className="promo-strip-list">
+              {promoCodes.map(promo => (
+                <div key={promo.code} className="promo-strip-item">
+                  <strong>{promo.code}</strong>
+                  <span>{promo.type === 'percent' ? '-' + Number(promo.valeur) + ' %' : '-' + formatPrice(promo.valeur)}{Number(promo.minimum) > 0 ? ' dès ' + formatPrice(promo.minimum) : ''}</span>
+                  {(promo.description || promo.expire_le) && (
+                    <small>
+                      {promo.description}
+                      {promo.description && promo.expire_le ? ' · ' : ''}
+                      {promo.expire_le ? "Jusqu'au " + new Date(promo.expire_le).toLocaleDateString('fr-FR', { timeZone: 'Africa/Dakar' }) : ''}
+                    </small>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="promo-strip-note">Saisissez le code dans votre panier, à l'étape de la commande, pour profiter de la remise.</p>
+          </div>
+        </section>
       )}
 
       {mode === 'home' && featured.length > 0 && (

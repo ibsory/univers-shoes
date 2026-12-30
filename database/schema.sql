@@ -20,6 +20,19 @@ CREATE TABLE IF NOT EXISTS products (
   en_vedette boolean NOT NULL DEFAULT false, vues integer NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE SEQUENCE IF NOT EXISTS order_references;
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(30) UNIQUE NOT NULL,
+  description varchar(150) NOT NULL DEFAULT '',
+  type varchar(10) NOT NULL CHECK (type IN ('percent','fixed')),
+  valeur numeric(10,2) NOT NULL CHECK (valeur > 0),
+  minimum numeric(12,2) NOT NULL DEFAULT 0 CHECK (minimum >= 0),
+  actif boolean NOT NULL DEFAULT true,
+  expire_le timestamptz,
+  utilisation_max integer CHECK (utilisation_max IS NULL OR utilisation_max > 0),
+  utilisations integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS orders (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), request_id uuid NOT NULL UNIQUE, reference varchar(50) UNIQUE NOT NULL,
   client_prenom varchar(100) NOT NULL, client_nom varchar(100) NOT NULL, client_telephone varchar(30) NOT NULL,
@@ -30,6 +43,8 @@ CREATE TABLE IF NOT EXISTS orders (
   statut varchar(50) NOT NULL DEFAULT 'nouveau' CHECK (statut IN ('nouveau','confirme','en_preparation','en_route','livre','annule')),
   relance_envoyee boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS code_promo varchar(30);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS remise numeric(12,2) NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   product_id uuid REFERENCES products(id) ON DELETE SET NULL, product_nom varchar(200) NOT NULL,
@@ -79,8 +94,11 @@ INSERT INTO site_settings (cle,valeur) VALUES
   ('nom_boutique','"Univers Shoes"'),('telephone_admin','""'),('email_admin','""'),
   ('adresse','"Marché de Colobane, Dakar, Sénégal"'),('frais_livraison','0'),
   ('livraison_gratuite','0'),('wave_active','true'),('orange_money_active','true'),
-  ('maintenance','false'),('promo_texte','""'),('promo_code','""'),
+  ('maintenance','false'),('promo_texte','""'),
   ('facebook_page_url','""'),('instagram_url','""'),('tiktok_url','""'),
   ('portfolio_nom','"Ibrahima Sory Diallo"'),('portfolio_url','"https://ibsory.github.io/mon-portfolio/"')
 ON CONFLICT (cle) DO NOTHING;
+INSERT INTO promo_codes (code,description,type,valeur,minimum) VALUES
+  ('UNIVERS20','20% de remise sur votre commande','percent',20,0)
+ON CONFLICT (code) DO NOTHING;
 COMMIT;

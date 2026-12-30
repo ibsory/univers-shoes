@@ -14,17 +14,13 @@ const badgeMap = {
 };
 
 export default function ProductCard({ product }) {
-  const { addToCart, favorites, toggleFavorite, setDrawerOpen, showToast } = useShop();
+  const { addToCart, favorites, toggleFavorite, showToast } = useShop();
   const [size, setSize] = useState('');
   const [openSizes, setOpenSizes] = useState(false);
   const [added, setAdded] = useState(false);
   const addedTimer = useRef(null);
-  const drawerTimer = useRef(null);
 
-  useEffect(() => () => {
-    clearTimeout(addedTimer.current);
-    clearTimeout(drawerTimer.current);
-  }, []);
+  useEffect(() => () => clearTimeout(addedTimer.current), []);
 
   const sizes = Array.isArray(product.tailles) ? product.tailles : [];
   const colors = Array.isArray(product.couleurs) ? product.couleurs : [];
@@ -53,9 +49,9 @@ export default function ProductCard({ product }) {
     if (result === 'added') {
       setAdded(true);
       clearTimeout(addedTimer.current);
-      clearTimeout(drawerTimer.current);
       addedTimer.current = setTimeout(() => setAdded(false), 1600);
-      drawerTimer.current = setTimeout(() => setDrawerOpen(true), 300);
+      // Le panier ne s'ouvre plus tout seul : le toast, le badge et le bouton "Ajouté !" suffisent.
+      showToast(product.nom + ' (pointure ' + size + ') ajouté au panier.');
     } else if (result === 'max') {
       showToast('Stock maximum déjà atteint dans le panier pour cette pointure.');
     } else if (result === 'unavailable') {

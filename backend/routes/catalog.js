@@ -129,7 +129,7 @@ const settingsSchema = z.object({
   nom_boutique: requiredText(100), telephone_admin: z.union([z.literal(''),phone]),
   email_admin: z.union([z.literal(''),z.string().trim().max(150).email()]), adresse: requiredText(300),
   frais_livraison: money, livraison_gratuite: money, wave_active: z.boolean(), orange_money_active: z.boolean(),
-  maintenance: z.boolean(), promo_texte: text(250), promo_code: text(30),
+  maintenance: z.boolean(), promo_texte: text(250),
   facebook_page_url: socialUrl(/^(?:www\.|m\.|web\.)?facebook\.com$/i, 'Facebook'),
   instagram_url: socialUrl(/^(?:www\.)?instagram\.com$/i, 'Instagram'),
   tiktok_url: socialUrl(/^(?:www\.)?tiktok\.com$/i, 'TikTok'),
@@ -139,6 +139,7 @@ const settingsSchema = z.object({
 export async function getSettings(client = db) {
   const { rows } = await client.query('SELECT cle,valeur FROM site_settings');
   const settings = Object.fromEntries(rows.map(row => [row.cle,row.valeur]));
+  delete settings.promo_code; // Ancien réglage décoratif, remplacé par la table promo_codes.
   if (!settings.telephone_admin && process.env.OWNER_PHONE) {
     const owner = phone.safeParse(process.env.OWNER_PHONE);
     if (owner.success) settings.telephone_admin = owner.data;

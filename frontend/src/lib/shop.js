@@ -11,7 +11,6 @@ export const DEFAULT_SETTINGS = {
   orange_money_active: true,
   maintenance: false,
   promo_texte: "PROMO DU MOIS : Jusqu'à -20% sur une sélection de chaussures.",
-  promo_code: 'UNIVERS20',
   facebook_page_url: '',
   instagram_url: '',
   tiktok_url: '',
@@ -53,7 +52,6 @@ export function normalizeSettings(raw = {}) {
     orange_money_active: bool(merged.orange_money_active),
     maintenance: bool(merged.maintenance),
     promo_texte: String(merged.promo_texte || ''),
-    promo_code: String(merged.promo_code || ''),
     facebook_page_url: String(merged.facebook_page_url || ''),
     instagram_url: String(merged.instagram_url || ''),
     tiktok_url: String(merged.tiktok_url || ''),
@@ -104,6 +102,21 @@ export function normalizePhone(raw) {
 export const paymentLabel = mode => ({
   livraison: 'Paiement à la livraison', wave: 'Wave', orange_money: 'Orange Money'
 }[mode] ?? mode);
+
+// Remise estimée côté affichage : le serveur recalcule toujours la remise réelle à la commande.
+export function promoRemise(promo, subtotal) {
+  const base = Math.max(0, Math.floor(Number(subtotal) || 0));
+  if (!promo) return 0;
+  if (promo.type === 'percent') return Math.min(base, Math.floor((base * Number(promo.valeur)) / 100));
+  return Math.min(base, Math.max(0, Math.floor(Number(promo.valeur) || 0)));
+}
+
+export function promoLabel(promo) {
+  if (!promo) return '';
+  return promo.type === 'percent' ? '-' + Number(promo.valeur) + ' %' : '-' + formatPrice(promo.valeur);
+}
+
+export const promoStorageKey = 'univers-shoes.promo-code';
 
 export function paymentMethods(settings = DEFAULT_SETTINGS) {
   const list = [{ id: 'livraison', label: 'Paiement à la livraison (Cash)', short: 'À la livraison', icon: 'banknote' }];

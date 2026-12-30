@@ -15,7 +15,6 @@ export const settings = {
   orange_money_active: true,
   maintenance: false,
   promo_texte: "PROMO DU MOIS : Jusqu'à -20% sur une sélection de chaussures.",
-  promo_code: 'UNIVERS20',
   facebook_page_url: '',
   instagram_url: '',
   tiktok_url: '',

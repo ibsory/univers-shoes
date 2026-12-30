@@ -2,15 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   FiArrowLeft, FiArrowRight, FiCheck, FiLock, FiMapPin, FiPhone, FiShoppingBag,
-  FiSmartphone, FiTruck, FiUser, FiX
+  FiSmartphone, FiTag, FiTruck, FiUser, FiX
 } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useShop } from '../context/ShopContext.jsx';
 import { api } from '../lib/api.js';
 import {
   applyPageMeta, assetUrl, formatPhone, formatPrice, getRequestId, normalizePhone,
-  paymentLabel, paymentMethods, priceOf, resetRequestId, waHref
+  paymentLabel, paymentMethods, priceOf, promoRemise, promoStorageKey, resetRequestId, waHref
 } from '../lib/shop.js';
+
+function readStoredPromo() {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(promoStorageKey));
+    return stored && typeof stored.code === 'string' && stored.code ? stored : null;
+  } catch { return null; }
+}
 
 const quartiers = [
   'Colobane', 'Medina', 'Plateau', 'Grand Dakar', 'Fann-Point E', 'Liberté', 'HLM',
@@ -29,7 +36,7 @@ function paymentDescription(id, settings) {
 
 export default function CheckoutPage() {
   const {
-    cart, cartCount, totals, settings, clearCart, refreshCatalog, showToast
+    cart, cartCount, totals, settings, promoCodes, clearCart, refreshCatalog, showToast
   } = useShop();
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
@@ -39,6 +46,10 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [lastOrder, setLastOrder] = useState(null);
   const [formMessage, setFormMessage] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [promo, setPromo] = useState(readStoredPromo);
+  const [promoError, setPromoError] = useState('');
+  const [promoBusy, setPromoBusy] = useState(false);
   const dialogRef = useRef(null);
   const lastOrderRef = useRef(null);
   const formRef = useRef(form);
@@ -67,11 +78,59 @@ export default function CheckoutPage() {
     if (!dialogOpen && dialog.open) dialog.close();
   }, [dialogOpen]);
 
-  const { subtotal, delivery, total } = totals;
+  const { subtotal, delivery } = totals;
+  // Estimation affichée en direct ; le serveur recalcule et verrouille la remise réelle à l'enregistrement.
+  const remise = promo ? promoRemise(promo, subtotal) : 0;
+  const total = Math.max(0, subtotal + delivery - remise);
+  const availableCodes = promoCodes.filter(item => item.code !== promo?.code).slice(0, 4);
   const deliveryText = value => {
     if (value === 0) return Number(settings.frais_livraison) <= 0 ? 'Gratuite' : 'Offerte';
     return formatPrice(value);
   };
+
+  function storePromo(next) {
+    setPromo(next);
+    try {
+      if (next) sessionStorage.setItem(promoStorageKey, JSON.stringify(next));
+      else sessionStorage.removeItem(promoStorageKey);
+    } catch { /* stockage indisponible */ }
+  }
+
+  useEffect(() => {
+    if (!promo) return;
+    if (!promo.code || subtotal < Number(promo.minimum || 0)) {
+      storePromo(null);
+      setPromoError(promo.code && Number(promo.minimum) > 0
+        ? "Ce code promo n'est plus applicable : minimum d'achat de " + formatPrice(promo.minimum) + '.'
+        : '');
+    }
+  }, [promo, subtotal]);
+
+  async function applyPromoCode(raw) {
+    const code = String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!code) { setPromoError('Saisissez un code promo.'); return; }
+    if (!subtotal) { setPromoError("Ajoutez un article avant d'appliquer un code promo."); return; }
+    if (promoBusy) return;
+    setPromoBusy(true);
+    setPromoError('');
+    try {
+      const result = await api('/promo-codes/valider', { method: 'POST', body: { code, sous_total: subtotal } });
+      storePromo(result);
+      setPromoInput('');
+      showToast('Code promo ' + result.code + ' appliqué.');
+    } catch (error) {
+      storePromo(null);
+      setPromoError(error?.message || "Ce code promo n'est pas valide.");
+    } finally {
+      setPromoBusy(false);
+    }
+  }
+
+  function removePromo() {
+    storePromo(null);
+    setPromoError('');
+    setPromoInput('');
+  }
 
   function updateField(name, value) {
     setForm(current => ({ ...current, [name]: value }));
@@ -142,6 +201,7 @@ export default function CheckoutPage() {
       ville: 'Dakar',
       note_livraison: form.notes.trim().slice(0, 500),
       mode_paiement: payment,
+      code_promo: promo?.code || '',
       items: cartItems()
     };
   }
@@ -172,11 +232,17 @@ export default function CheckoutPage() {
       setLastOrder({ ...result, payload: pending });
       resetRequestId();
       clearCart();
+      storePromo(null);
+      setPromoError('');
       window.scrollTo({ top: 0, behavior: 'auto' });
     } catch (error) {
       setDialogOpen(false);
       setPending(null);
       setFormMessage(error?.message || "La commande n'a pas pu être envoyée. Réessayez.");
+      if (error?.status === 400 && promo) {
+        storePromo(null);
+        setPromoError(error?.message || "Le code promo n'a pas pu être appliqué.");
+      }
       if (error?.status === 409 || error?.status === 400) {
         try { await refreshCatalog(); } catch { /* le message d'erreur initial reste affiché */ }
       }
@@ -194,8 +260,13 @@ export default function CheckoutPage() {
     if (payload.mode_paiement === 'wave') note = `Pour finaliser votre paiement Wave, envoyez ${formatPrice(lastOrder.total)} au ${phone} via l'application Wave, puis transmettez la capture de la transaction sur WhatsApp.`;
     if (payload.mode_paiement === 'orange_money') note = `Pour finaliser votre paiement Orange Money, envoyez ${formatPrice(lastOrder.total)} au ${phone} via Orange Money, puis transmettez la capture de la transaction sur WhatsApp.`;
     const fallback = waHref(settings.telephone_admin, `Bonjour Univers Shoes, je viens de passer la commande ${lastOrder.reference} au nom de ${prenom} ${payload.client_nom}.`);
+    const successRemise = Number(lastOrder.remise || 0);
     const rows = [
       ['Référence', lastOrder.reference],
+      ...(successRemise > 0 ? [
+        ['Sous-total', formatPrice(lastOrder.sous_total ?? subtotal)],
+        ['Remise' + (lastOrder.code_promo ? ' (' + lastOrder.code_promo + ')' : ''), '-' + formatPrice(successRemise)]
+      ] : []),
       ['Total', formatPrice(lastOrder.total)],
       ['Paiement', paymentLabel(payload.mode_paiement)],
       ['Livraison', `Gratuite, ${payload.quartier}`],
@@ -412,8 +483,56 @@ export default function CheckoutPage() {
                     );
                   })}
                 </div>
+                <div className="promo-box">
+                  <p className="promo-box-title"><FiTag size={13} className="text-amber-500" /> Code promo</p>
+                  {promo ? (
+                    <div className="promo-applied">
+                      <div>
+                        <strong>{promo.code}</strong>
+                        <small>{remise > 0 ? 'Remise de ' + formatPrice(remise) + ' appliquée' : 'Code promo appliqué'}</small>
+                      </div>
+                      <button type="button" onClick={removePromo} className="promo-remove" aria-label={'Retirer le code promo ' + promo.code}>
+                        <FiX size={13} /> Retirer
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="promo-form">
+                        <input
+                          id="promo-code"
+                          value={promoInput}
+                          onChange={event => { setPromoInput(event.target.value.toUpperCase()); if (promoError) setPromoError(''); }}
+                          onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyPromoCode(promoInput); } }}
+                          placeholder="Ex : UNIVERS20"
+                          maxLength={30}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          aria-label="Code promo"
+                          aria-invalid={Boolean(promoError)}
+                          className="promo-input"
+                        />
+                        <button type="button" onClick={() => applyPromoCode(promoInput)} disabled={promoBusy || !promoInput.trim()} className="promo-apply">
+                          {promoBusy ? 'Vérification...' : 'Appliquer'}
+                        </button>
+                      </div>
+                      {promoError && <p className="promo-error" role="alert">{promoError}</p>}
+                      {availableCodes.length > 0 && (
+                        <div className="promo-available">
+                          <span>Codes actifs :</span>
+                          {availableCodes.map(item => (
+                            <button key={item.code} type="button" className="promo-chip" onClick={() => applyPromoCode(item.code)}>{item.code}</button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
                 <div className="border-t border-gray-100 mt-5 pt-4 space-y-3">
                   <div className="flex justify-between text-sm text-gray-500"><span>Sous-total</span><span>{formatPrice(subtotal)}</span></div>
+                  {remise > 0 && (
+                    <div className="flex justify-between text-sm text-green-600 font-medium"><span>Remise ({promo?.code})</span><span>-{formatPrice(remise)}</span></div>
+                  )}
                   <div className="flex justify-between text-sm text-green-600 font-medium"><span>Livraison</span><span>{deliveryText(delivery)}</span></div>
                   <div className="flex justify-between font-bold text-lg border-t border-gray-100 pt-3"><span>Total</span><span className="text-black">{formatPrice(total)}</span></div>
                 </div>
@@ -458,6 +577,9 @@ export default function CheckoutPage() {
                   <div><span>Livraison</span><strong>{[pending.adresse, pending.quartier, pending.ville].filter((value, index, list) => value && list.indexOf(value) === index).join(', ')}</strong></div>
                   <div><span>Paiement</span><strong>{paymentLabel(pending.mode_paiement)}</strong></div>
                   <div><span>Sous-total ({cartCount} article{cartCount > 1 ? 's' : ''})</span><strong>{formatPrice(subtotal)}</strong></div>
+                  {remise > 0 && (
+                    <div><span>Remise{promo?.code ? ' (' + promo.code + ')' : ''}</span><strong className="text-green-600">-{formatPrice(remise)}</strong></div>
+                  )}
                   <div><span>Livraison</span><strong className="text-green-600">{deliveryText(delivery)}</strong></div>
                   <div className="confirm-total"><span>Total à régler</span><strong>{formatPrice(total)}</strong></div>
                 </div>

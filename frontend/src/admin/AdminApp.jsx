@@ -4,7 +4,7 @@ import {
   FiActivity, FiArrowRight, FiBarChart2, FiBell, FiCheck, FiChevronLeft, FiChevronRight, FiClock,
   FiCopy, FiEdit2, FiExternalLink, FiEye, FiFolder, FiGrid, FiHeart, FiImage, FiLink, FiList,
   FiLock, FiLogOut, FiMail, FiMapPin, FiPackage, FiPhone, FiPlus, FiRefreshCw, FiSave, FiSend,
-  FiSettings, FiShare2, FiShoppingBag, FiStar, FiTrash2, FiUploadCloud, FiUsers, FiVolume2, FiVolumeX, FiX
+  FiSettings, FiShare2, FiShoppingBag, FiStar, FiTag, FiTrash2, FiUploadCloud, FiUsers, FiVolume2, FiVolumeX, FiX
 } from 'react-icons/fi';
 import { FaFacebookF, FaWhatsapp } from 'react-icons/fa';
 import { api } from '../lib/api.js';
@@ -33,12 +33,13 @@ function primeAudio() {
 const paymentFull = { livraison: 'Paiement à la livraison', wave: 'Wave', orange_money: 'Orange Money' };
 const channels = { facebook: 'Facebook', instagram: 'Instagram', both: 'Facebook et Instagram' };
 const sectionTitles = {
-  dashboard: 'Tableau de bord', orders: 'Commandes', products: 'Produits', edit: 'Ajouter un produit',
+  dashboard: 'Tableau de bord', orders: 'Commandes', promos: 'Codes promo', products: 'Produits', edit: 'Ajouter un produit',
   boosts: 'Partage & boost', categories: 'Catégories', clients: 'Clients', settings: 'Paramètres', logs: "Journal d'activité"
 };
 const navItems = [
   ['dashboard', 'Tableau de bord', <FiGrid size={17} key="i" />],
   ['orders', 'Commandes', <FiShoppingBag size={17} key="i" />],
+  ['promos', 'Codes promo', <FiTag size={17} key="i" />],
   ['products', 'Produits', <FiPackage size={17} key="i" />],
   ['boosts', 'Partage & boost', <FiShare2 size={17} key="i" />],
   ['edit', 'Ajouter un produit', <FiPlus size={17} key="i" />],
@@ -192,7 +193,7 @@ function AdminAuth({ mode, request, navigate }) {
   return (
     <div className="adm-login-shell">
       <aside className="adm-login-brand">
-        <a className="adm-wordmark" href="/" target="_blank" rel="noopener noreferrer">UNIVERS<span>SHOES</span></a>
+        <Link className="adm-wordmark" to="/">UNIVERS<span>SHOES</span></Link>
         <div>
           <div className="adm-eyebrow">ESPACE VENDEUR</div>
           <h2>Chaque paire<br /><em>compte.</em></h2>
@@ -302,7 +303,7 @@ function DashboardSection({ data, onOpenOrder }) {
       </div>
       <article className="adm-card">
         <h2>Coordonnées du vendeur</h2>
-        <p className="adm-muted adm-mb">Ces coordonnées sont visibles par le client pour vous joindre. Toute nouvelle commande déclenche un bandeau, un son et une alerte dans le navigateur, vérifiée toutes les 5 secondes.</p>
+        <p className="adm-muted adm-mb">Ces coordonnées sont visibles par le client pour vous joindre. Toute nouvelle commande déclenche un bandeau, un son et une alerte dans le navigateur, vérifiée toutes les 5 secondes, ainsi qu'un e-mail et un message Telegram si ces canaux sont configurés.</p>
         <div className="adm-seller-grid">
           <div><span>Téléphone / WhatsApp</span><strong>{phone ? <a href={waHref(phone)} target="_blank" rel="noopener noreferrer">{phone}</a> : 'Non renseigné'}</strong></div>
           <div><span>E-mail</span><strong>{email ? <a href={'mailto:' + email}>{email}</a> : 'Non renseigné'}</strong></div>
@@ -354,7 +355,12 @@ function OrdersSection({ orders, filter, onFilter, onChangeStatus, onOpenOrder, 
                 <td><strong>{order.reference}</strong><br /><StatusPill value={order.statut} /></td>
                 <td>{order.client_prenom} {order.client_nom}</td>
                 <td>{order.client_telephone}</td>
-                <td>{formatPrice(order.total)}</td>
+                <td>
+                  {formatPrice(order.total)}
+                  {Number(order.remise || 0) > 0 && (
+                    <><br /><span className="adm-muted adm-tiny">Remise{order.code_promo ? ' ' + order.code_promo : ''} : -{formatPrice(order.remise)}</span></>
+                  )}
+                </td>
                 <td>
                   {paymentShort[order.mode_paiement] ?? order.mode_paiement}<br />
                   <select className="adm-select-sm" value={order.paiement_statut} onChange={event => onChangeStatus(order, 'paiement_statut', event.target.value)} aria-label={'Paiement de ' + order.reference}>
@@ -860,6 +866,249 @@ function LogsSection({ logs }) {
   );
 }
 
+/* ------------------------------------------------------------------ codes promo */
+
+const emptyPromoForm = {
+  code: '', description: '', type: 'percent', valeur: '', minimum: '0',
+  actif: true, expire_le: '', utilisation_max: ''
+};
+
+function promoStatus(promo) {
+  if (!promo.actif) return ['Inactif', 'off'];
+  if (promo.expire_le && new Date(promo.expire_le).getTime() <= Date.now()) return ['Expiré', 'off'];
+  if (promo.utilisation_max != null && Number(promo.utilisations) >= Number(promo.utilisation_max)) return ['Épuisé', 'off'];
+  return ['Actif', 'on'];
+}
+
+function promoValueLabel(promo) {
+  if (!promo) return '';
+  return promo.type === 'percent'
+    ? '-' + Number(promo.valeur) + ' %'
+    : '-' + formatPrice(Number(promo.valeur));
+}
+
+function PromosSection({ promos, request, notify, askConfirm, onReload }) {
+  const [form, setForm] = useState(emptyPromoForm);
+  const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+
+  function update(name, value) { setForm(current => ({ ...current, [name]: value })); }
+
+  function resetForm() {
+    setForm(emptyPromoForm);
+    setEditing(null);
+    setMessage('');
+  }
+
+  function editPromo(promo) {
+    setEditing(promo);
+    setMessage('');
+    setForm({
+      code: promo.code || '',
+      description: promo.description || '',
+      type: promo.type === 'fixed' ? 'fixed' : 'percent',
+      valeur: String(promo.valeur ?? ''),
+      minimum: String(promo.minimum ?? 0),
+      actif: Boolean(promo.actif),
+      expire_le: promo.expire_le ? new Date(promo.expire_le).toISOString().slice(0, 10) : '',
+      utilisation_max: promo.utilisation_max != null ? String(promo.utilisation_max) : ''
+    });
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const body = {
+        code: form.code.trim().toUpperCase(),
+        description: form.description.trim(),
+        type: form.type,
+        valeur: Number(form.valeur),
+        minimum: Number(form.minimum) || 0,
+        actif: Boolean(form.actif),
+        expire_le: form.expire_le || '',
+        utilisation_max: form.utilisation_max === '' ? null : Number(form.utilisation_max)
+      };
+      await request('/admin/promo-codes' + (editing ? '/' + editing.id : ''), { method: editing ? 'PUT' : 'POST', body });
+      notify(editing ? 'Code promo mis à jour.' : 'Code promo créé.');
+      resetForm();
+      await onReload();
+    } catch (error) {
+      setMessage(error.message || "Le code promo n'a pas pu être enregistré.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function removePromo(promo) {
+    const confirmed = await askConfirm('Supprimer le code promo ' + promo.code + ' ? Les commandes déjà passées gardent leur remise.');
+    if (!confirmed) return;
+    try {
+      await request('/admin/promo-codes/' + promo.id, { method: 'DELETE' });
+      notify('Code promo supprimé.');
+      if (editing?.id === promo.id) resetForm();
+      await onReload();
+    } catch (error) {
+      notify(error.message || 'Suppression impossible.');
+    }
+  }
+
+  const percent = form.type === 'percent';
+
+  return (
+    <>
+      <form className="adm-card adm-form" onSubmit={handleSubmit} noValidate>
+        <div>
+          <h2>{editing ? 'Modifier le code ' + editing.code : 'Nouveau code promo'}</h2>
+          <p className="adm-muted adm-small">Le client saisit le code à l'étape de la commande. La remise est calculée et vérifiée par le serveur, puis déduite du sous-total. Les promotions par produit restent automatiques.</p>
+        </div>
+        <div className="adm-form-grid">
+          <Field label="Code" hint="3 à 30 caractères : lettres, chiffres, tirets ou underscores. Sans espace.">
+            <input value={form.code} onChange={event => update('code', event.target.value.toUpperCase().replace(/\s+/g, ''))} required maxLength={30} placeholder="Ex : UNIVERS20" autoComplete="off" spellCheck={false} />
+          </Field>
+          <Field label="Description (facultative)" hint="Affichée sur la page Promotions.">
+            <input value={form.description} onChange={event => update('description', event.target.value)} maxLength={150} placeholder="Ex : 20 % sur votre commande" />
+          </Field>
+          <Field label="Type de remise">
+            <select value={form.type} onChange={event => update('type', event.target.value)}>
+              <option value="percent">Pourcentage (%)</option>
+              <option value="fixed">Montant fixe (F CFA)</option>
+            </select>
+          </Field>
+          <Field label={percent ? 'Remise (%)' : 'Remise (F CFA)'} hint={percent ? 'Entre 1 et 100.' : 'Montant déduit du sous-total.'}>
+            <input type="number" value={form.valeur} onChange={event => update('valeur', event.target.value)} min={1} max={percent ? 100 : 10000000} step={1} required />
+          </Field>
+          <Field label="Minimum d'achat (F CFA)" hint="0 pour aucun minimum.">
+            <input type="number" value={form.minimum} onChange={event => update('minimum', event.target.value)} min={0} step={1} required />
+          </Field>
+          <Field label="Date d'expiration (facultative)" hint="Valable jusqu'à la fin de cette journée. Vide = sans expiration.">
+            <input type="date" value={form.expire_le} onChange={event => update('expire_le', event.target.value)} />
+          </Field>
+          <Field label="Limite d'utilisation (facultative)" hint="Nombre total de commandes avec ce code. Vide = illimité.">
+            <input type="number" value={form.utilisation_max} onChange={event => update('utilisation_max', event.target.value)} min={1} step={1} placeholder="Illimité" />
+          </Field>
+          <div className="adm-field adm-field-check">
+            <span>Disponibilité</span>
+            <Toggle label="Code actif" checked={form.actif} onChange={value => update('actif', value)} hint="Désactivez pour suspendre le code sans le supprimer." />
+          </div>
+        </div>
+        {message && <p className="adm-form-message" role="status">{message}</p>}
+        <div className="adm-editor-actions">
+          <button type="submit" className="adm-btn adm-btn-gold" disabled={saving}><FiSave size={15} /> {saving ? 'Enregistrement...' : editing ? 'Mettre à jour' : 'Créer le code'}</button>
+          {editing && <button type="button" className="adm-btn adm-btn-outline" onClick={resetForm}>Annuler</button>}
+        </div>
+      </form>
+
+      <div className="adm-card">
+        <h2>Codes promo existants</h2>
+        <div className="adm-table-wrap">
+          <table className="adm-table">
+            <thead><tr><th>Code</th><th>Remise</th><th>Minimum</th><th>Statut</th><th>Utilisations</th><th>Expiration</th><th>Actions</th></tr></thead>
+            <tbody>
+              {promos.length ? promos.map(promo => {
+                const [label, tone] = promoStatus(promo);
+                return (
+                  <tr key={promo.id}>
+                    <td><strong>{promo.code}</strong>{promo.description && <><br /><span className="adm-muted adm-tiny">{promo.description}</span></>}</td>
+                    <td>{promoValueLabel(promo)}</td>
+                    <td>{Number(promo.minimum) > 0 ? formatPrice(promo.minimum) : 'Aucun'}</td>
+                    <td><span className={'adm-promo-pill ' + tone}>{label}</span></td>
+                    <td>{promo.utilisations}{promo.utilisation_max != null ? ' / ' + promo.utilisation_max : ''}</td>
+                    <td>{promo.expire_le ? formatDate(promo.expire_le) : 'Jamais'}</td>
+                    <td>
+                      <div className="adm-row-actions">
+                        <button type="button" className="adm-mini-btn" onClick={() => editPromo(promo)}><FiEdit2 size={11} /> Modifier</button>
+                        <button type="button" className="adm-mini-btn adm-mini-danger" onClick={() => removePromo(promo)}><FiTrash2 size={11} /> Supprimer</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              }) : <tr><td colSpan={7} className="adm-empty-row">Aucun code promo pour le moment.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ alertes vendeur */
+
+function AlertsCard({ request, notify }) {
+  const [status, setStatus] = useState(null);
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    request('/admin/alerts/status')
+      .then(data => { if (!cancelled) setStatus(data); })
+      .catch(() => { if (!cancelled) setStatus(null); });
+    return () => { cancelled = true; };
+  }, [request]);
+
+  async function runTest() {
+    if (testing) return;
+    setTesting(true);
+    setResult(null);
+    setError('');
+    try {
+      const data = await request('/admin/alerts/test', { method: 'POST', timeout: 25000 });
+      setResult(data);
+      notify('Test des alertes terminé.', 4200);
+    } catch (err) {
+      setError(err.message || "Le test des alertes a échoué.");
+    } finally {
+      setTesting(false);
+    }
+  }
+
+  const email = status?.email;
+  const telegram = status?.telegram;
+  const anyConfigured = Boolean(email?.configured || telegram?.configured);
+
+  const channelLine = (label, info, configured, hint) => (
+    <div className="adm-alert-channel">
+      <span className={'adm-promo-pill ' + (configured ? 'on' : 'off')}>{configured ? 'Configuré' : 'Non configuré'}</span>
+      <div><strong>{label}</strong><small>{configured ? info : hint}</small></div>
+    </div>
+  );
+
+  return (
+    <div className="adm-card adm-form">
+      <div>
+        <h2>Alertes par e-mail et Telegram</h2>
+        <p className="adm-muted adm-small">En plus du bandeau, du son et des notifications du navigateur, chaque nouvelle commande peut vous être envoyée par e-mail (Resend) et par message Telegram. Une panne d'alerte ne bloque jamais l'enregistrement d'une commande.</p>
+      </div>
+      {status ? (
+        <div className="adm-alert-channels">
+          {channelLine('E-mail (Resend)', 'Envoyé à ' + (email.to || "l'e-mail du vendeur"), email?.configured, "Ajoutez RESEND_API_KEY dans les variables d'environnement de l'hébergeur.")}
+          {channelLine('Telegram', 'Message instantané au chat configuré', telegram?.configured, "Ajoutez TELEGRAM_BOT_TOKEN et TELEGRAM_CHAT_ID dans les variables d'environnement de l'hébergeur.")}
+        </div>
+      ) : <p className="adm-muted adm-small">Vérification de la configuration...</p>}
+      {error && <p className="adm-form-message" role="alert">{error}</p>}
+      {result && (
+        <div className="adm-alert-results" role="status">
+          {['email', 'telegram'].map(key => result[key] && (
+            <p key={key} className={result[key].ok ? 'is-ok' : 'is-ko'}>
+              <strong>{key === 'email' ? 'E-mail' : 'Telegram'} : </strong>{result[key].detail}
+            </p>
+          ))}
+        </div>
+      )}
+      <div className="adm-editor-actions">
+        <button type="button" className="adm-btn adm-btn-dark" onClick={runTest} disabled={testing || !anyConfigured}>
+          <FiSend size={14} /> {testing ? 'Envoi du test...' : 'Tester les alertes'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ paramètres */
 
 function SettingsSection({ shopSettings, request, notify, onSaved }) {
@@ -884,7 +1133,7 @@ function SettingsSection({ shopSettings, request, notify, onSaved }) {
         nom_boutique: form.nom_boutique.trim(), telephone_admin: form.telephone_admin.trim(), email_admin: form.email_admin.trim(),
         adresse: form.adresse.trim(), frais_livraison: Number(form.frais_livraison) || 0, livraison_gratuite: Number(form.livraison_gratuite) || 0,
         wave_active: Boolean(form.wave_active), orange_money_active: Boolean(form.orange_money_active), maintenance: Boolean(form.maintenance),
-        promo_texte: form.promo_texte.trim(), promo_code: form.promo_code.trim(),
+        promo_texte: form.promo_texte.trim(),
         facebook_page_url: form.facebook_page_url.trim(), instagram_url: form.instagram_url.trim(), tiktok_url: form.tiktok_url.trim(),
         portfolio_nom: form.portfolio_nom.trim(), portfolio_url: form.portfolio_url.trim()
       };
@@ -947,8 +1196,8 @@ function SettingsSection({ shopSettings, request, notify, onSaved }) {
         <h2 className="adm-subtitle">Bannière promotionnelle</h2>
         <div className="adm-form-grid">
           <Field label="Texte de la barre promotionnelle" hint="Ex : PROMO DU MOIS : Jusqu'à -20% sur une sélection."><input value={form.promo_texte} onChange={event => update('promo_texte', event.target.value)} maxLength={250} /></Field>
-          <Field label="Code promotionnel à afficher"><input value={form.promo_code} onChange={event => update('promo_code', event.target.value)} maxLength={30} /></Field>
         </div>
+        <p className="adm-muted adm-small">Le premier code actif de l'onglet Codes promo s'affiche automatiquement dans cette barre. Pour retirer le code de la bannière, désactivez-le ou supprimez-le dans cet onglet.</p>
 
         <h2 className="adm-subtitle">Réseaux sociaux</h2>
         <p className="adm-muted adm-small adm-mb">Ces liens alimentent les boutons du pied de page. Laissez vide pour afficher une fenêtre d'information à la place.</p>
@@ -985,6 +1234,8 @@ function SettingsSection({ shopSettings, request, notify, onSaved }) {
           <button type="submit" className="adm-btn adm-btn-dark" disabled={passwordSaving}>{passwordSaving ? 'Modification...' : 'Modifier le mot de passe'}</button>
         </div>
       </form>
+
+      <AlertsCard request={request} notify={notify} />
     </>
   );
 }
@@ -1319,6 +1570,8 @@ export default function AdminApp({ mode = 'dashboard' }) {
         if (!knownOrders.current) knownOrders.current = new Set((data.recentes ?? []).map(order => order.id));
       } else if (name === 'orders') {
         data = await request('/orders' + (orderFilterRef.current ? '?statut=' + encodeURIComponent(orderFilterRef.current) : ''));
+      } else if (name === 'promos') {
+        data = { promos: await request('/admin/promo-codes') };
       } else if (name === 'products') {
         const [products, categories] = await Promise.all([request('/products/all'), request('/categories/all')]);
         data = { products, categories };
@@ -1385,7 +1638,7 @@ export default function AdminApp({ mode = 'dashboard' }) {
         if (fresh.length) {
           fresh.forEach(notifyNewOrder);
           const current = sectionRef.current;
-          if (current === 'dashboard' || current === 'orders' || current === 'clients') loadSection(current);
+          if (current === 'dashboard' || current === 'orders' || current === 'clients' || current === 'promos') loadSection(current);
         }
       } catch { /* le sondage réessaiera au prochain cycle */ }
     };
@@ -1527,8 +1780,8 @@ export default function AdminApp({ mode = 'dashboard' }) {
     try {
       const orders = await request('/orders');
       const rows = [
-        ['Référence', 'Prénom', 'Nom', 'Téléphone', 'Adresse', 'Quartier', 'Ville', 'Total', 'Paiement', 'Statut', 'Date'],
-        ...orders.map(order => [order.reference, order.client_prenom, order.client_nom, order.client_telephone, order.adresse, order.quartier, order.ville, order.total, paymentShort[order.mode_paiement], statusLabels[order.statut], formatDate(order.created_at)])
+        ['Référence', 'Prénom', 'Nom', 'Téléphone', 'Adresse', 'Quartier', 'Ville', 'Sous-total', 'Code promo', 'Remise', 'Total', 'Paiement', 'Statut', 'Date'],
+        ...orders.map(order => [order.reference, order.client_prenom, order.client_nom, order.client_telephone, order.adresse, order.quartier, order.ville, order.sous_total, order.code_promo || '', order.remise || 0, order.total, paymentShort[order.mode_paiement], statusLabels[order.statut], formatDate(order.created_at)])
       ];
       const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
       const anchor = document.createElement('a');
@@ -1582,6 +1835,7 @@ export default function AdminApp({ mode = 'dashboard' }) {
     const data = view.data;
     if (section === 'dashboard') return <DashboardSection data={data} onOpenOrder={openOrder} />;
     if (section === 'orders') return <OrdersSection orders={data} filter={orderFilter} onFilter={handleFilter} onChangeStatus={changeOrderStatus} onOpenOrder={openOrder} onExport={exportOrders} />;
+    if (section === 'promos') return <PromosSection promos={data.promos} request={request} notify={notify} askConfirm={askConfirm} onReload={() => loadSection('promos')} />;
     if (section === 'products') return <ProductsSection products={data.products} categories={data.categories} onAdd={() => loadSection('edit', null)} onEdit={product => loadSection('edit', product)} onHide={hideProduct} />;
     if (section === 'edit') return <ProductEditor key={productEdit?.id || 'new'} product={productEdit} categories={data.categories} request={request} notify={notify} onSaved={() => loadSection('products')} onCancel={() => loadSection('products')} />;
     if (section === 'categories') return <CategoriesSection categories={data.categories} onSave={saveCategory} notify={notify} />;
@@ -1616,7 +1870,7 @@ export default function AdminApp({ mode = 'dashboard' }) {
         </div>
       )}
       <aside className="adm-side">
-        <a className="adm-wordmark" href="/" target="_blank" rel="noopener noreferrer">UNIVERS<span>SHOES</span></a>
+        <Link className="adm-wordmark" to="/">UNIVERS<span>SHOES</span></Link>
         <div className="adm-side-label">Espace vendeur</div>
         <nav aria-label="Espace vendeur">
           {navItems.map(([key, label, icon]) => (
@@ -1629,7 +1883,7 @@ export default function AdminApp({ mode = 'dashboard' }) {
         <div className="adm-side-profile">
           <strong>{profile.nom}</strong>
           <small>{profile.email}</small>
-          <a href="/" target="_blank" rel="noopener noreferrer">Voir la boutique <FiExternalLink size={12} /></a>
+          <Link to="/">Voir la boutique <FiEye size={12} /></Link>
         </div>
         <button type="button" className="adm-side-logout" onClick={logout}><FiLogOut size={15} /> Déconnexion</button>
       </aside>
@@ -1657,7 +1911,7 @@ export default function AdminApp({ mode = 'dashboard' }) {
               <span className="adm-sound-label">Son {alertSound ? 'activé' : 'coupé'}</span>
             </button>
             {notifPermission === 'default' && <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={requestAlerts}><FiBell size={14} /> Activer les alertes</button>}
-            <a className="adm-topbar-link" href="/" target="_blank" rel="noopener noreferrer">Voir la boutique <FiExternalLink size={13} /></a>
+            <Link className="adm-topbar-link" to="/">Voir la boutique <FiEye size={13} /></Link>
             <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={logout}><FiLogOut size={14} /> Déconnexion</button>
           </div>
         </header>
@@ -1676,6 +1930,9 @@ export default function AdminApp({ mode = 'dashboard' }) {
               <div><b>Livraison</b> {[orderDetail.adresse, orderDetail.quartier, orderDetail.ville].filter(Boolean).join(', ')}</div>
               <div><b>Note</b> {orderDetail.note_livraison || 'Aucune'}</div>
               <div><b>Statut</b> <StatusPill value={orderDetail.statut} /> · {paymentShort[orderDetail.mode_paiement]}</div>
+              {orderDetail.code_promo && (
+                <div><b>Code promo</b> {orderDetail.code_promo} · remise de {formatPrice(orderDetail.remise || 0)}</div>
+              )}
             </div>
             <div className="adm-table-wrap">
               <table className="adm-table">
@@ -1687,7 +1944,11 @@ export default function AdminApp({ mode = 'dashboard' }) {
                 </tbody>
               </table>
             </div>
-            <p className="adm-modal-total">Livraison {formatPrice(orderDetail.frais_livraison)} · Total <strong>{formatPrice(orderDetail.total)}</strong></p>
+            <p className="adm-modal-total">
+              Sous-total {formatPrice(orderDetail.sous_total)}
+              {Number(orderDetail.remise || 0) > 0 && <> · Remise{orderDetail.code_promo ? ' (' + orderDetail.code_promo + ')' : ''} -{formatPrice(orderDetail.remise)}</>}
+              {' '}· Livraison {formatPrice(orderDetail.frais_livraison)} · Total <strong>{formatPrice(orderDetail.total)}</strong>
+            </p>
             <div className="adm-editor-actions">
               <a className="adm-btn adm-btn-whatsapp" href={waHref(orderDetail.client_telephone)} target="_blank" rel="noopener noreferrer"><FaWhatsapp size={16} /> Contacter sur WhatsApp</a>
               <button type="button" className="adm-btn adm-btn-outline" onClick={() => setOrderDetail(null)}>Fermer</button>

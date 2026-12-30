@@ -18,7 +18,7 @@ const defaultDescription = 'Univers Shoes, boutique de chaussures à Colobane, D
 export default function ProductPage() {
   const { slug } = useParams();
   const {
-    products, settings, addToCart, favorites, toggleFavorite, setDrawerOpen, showToast
+    products, settings, addToCart, favorites, toggleFavorite, showToast
   } = useShop();
   const initial = products.find(entry => entry.slug === slug) || null;
   const [product, setProduct] = useState(initial);
@@ -31,7 +31,6 @@ export default function ProductPage() {
   const [sizeError, setSizeError] = useState('');
   const [canNativeShare, setCanNativeShare] = useState(false);
   const addedTimer = useRef(null);
-  const drawerTimer = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,10 +84,7 @@ export default function ProductPage() {
 
   useEffect(() => {
     setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
-    return () => {
-      clearTimeout(addedTimer.current);
-      clearTimeout(drawerTimer.current);
-    };
+    return () => clearTimeout(addedTimer.current);
   }, []);
 
   useEffect(() => {
@@ -180,9 +176,9 @@ export default function ProductPage() {
     if (result === 'added') {
       setAdded(true);
       clearTimeout(addedTimer.current);
-      clearTimeout(drawerTimer.current);
       addedTimer.current = setTimeout(() => setAdded(false), 1800);
-      drawerTimer.current = setTimeout(() => setDrawerOpen(true), 350);
+      // Le panier ne s'ouvre plus tout seul : le toast, le badge et le bouton "Ajouté au panier !" suffisent.
+      showToast(product.nom + ' (pointure ' + selectedSize + ') ajouté au panier.');
     } else if (result === 'max') {
       showToast('Stock maximum déjà atteint dans le panier pour cette variante.');
     } else if (result === 'unavailable') {
