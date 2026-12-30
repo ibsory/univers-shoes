@@ -140,7 +140,7 @@ export default function ProductPage() {
             ? "Cette chaussure n'est plus disponible ou a été retirée du catalogue. Découvrez les autres modèles de la boutique."
             : 'Impossible de charger les informations de ce produit pour le moment. Réessayez dans un instant.'}
         </p>
-        <Link to="/" className="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
+        <Link to="/catalogue" className="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
           <FiArrowLeft size={16} /> Retour au catalogue
         </Link>
       </main>
@@ -203,7 +203,7 @@ export default function ProductPage() {
         <nav className="flex items-center flex-wrap gap-2 text-sm text-gray-500 mb-6 sm:mb-8" aria-label="Fil d'Ariane">
           <Link to="/" className="inline-flex items-center gap-1 hover:text-amber-600 transition-colors"><FiArrowLeft size={14} /> Catalogue</Link>
           <span className="text-gray-300">/</span>
-          <Link to={'/?categorie=' + categorySlug(product)} className="hover:text-amber-600 transition-colors">{categoryName(product)}</Link>
+          <Link to={'/catalogue?categorie=' + categorySlug(product)} className="hover:text-amber-600 transition-colors">{categoryName(product)}</Link>
           <span className="text-gray-300">/</span>
           <span className="text-gray-800 font-medium">{product.nom}</span>
         </nav>
@@ -354,7 +354,7 @@ export default function ProductPage() {
                 <p className="text-amber-500 text-xs font-bold tracking-[0.25em] uppercase">À découvrir aussi</p>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-gray-900 mt-1">Vous aimerez aussi</h2>
               </div>
-              <Link to="/" className="text-sm font-medium text-gray-700 hover:text-amber-600 transition-colors whitespace-nowrap">Tout le catalogue</Link>
+              <Link to="/catalogue" className="text-sm font-medium text-gray-700 hover:text-amber-600 transition-colors whitespace-nowrap">Tout le catalogue</Link>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
               {related.map(entry => <ProductCard key={entry.id} product={entry} />)}

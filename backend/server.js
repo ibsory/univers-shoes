@@ -129,7 +129,7 @@ app.get('/sitemap.xml', async (req, res, next) => {
   try {
     const origin = originOf(req);
     const { rows } = await db.query('SELECT slug FROM products WHERE actif ORDER BY created_at DESC');
-    const paths = ['/', '/marques', '/promotions', '/contact', ...rows.map(row => '/produit/' + encodeURIComponent(row.slug))];
+    const paths = ['/', '/catalogue', '/marques', '/promotions', '/contact', ...rows.map(row => '/produit/' + encodeURIComponent(row.slug))];
     const urls = paths.map(route => `  <url><loc>${escapeHtml(origin + route)}</loc></url>`).join('\n');
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
   } catch (error) { next(error); }
@@ -164,6 +164,7 @@ app.get('/produit/:slug', async (req, res, next) => {
 });
 
 app.get('/', (req, res) => sendApp(req, res, pageSeo('Univers Shoes | Chaussures pour tous les styles à Dakar, livraison gratuite')));
+app.get('/catalogue', (req, res) => sendApp(req, res, pageSeo('Catalogue | Univers Shoes', 'Tout le catalogue Univers Shoes : chaussures homme, recherche par catégorie, marque et prix. Livraison gratuite sur tout Dakar.')));
 app.get('/marques', (req, res) => sendApp(req, res, pageSeo('Nos marques | Univers Shoes')));
 app.get('/promotions', (req, res) => sendApp(req, res, pageSeo('Promotions | Univers Shoes')));
 app.get('/contact', (req, res) => sendApp(req, res, pageSeo('Contact | Univers Shoes')));

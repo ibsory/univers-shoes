@@ -3,6 +3,7 @@ import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { FiArrowLeft, FiCompass } from 'react-icons/fi';
 import { SiteLayout } from './components/Chrome.jsx';
 import HomePage from './pages/HomePage.jsx';
+import CataloguePage from './pages/CataloguePage.jsx';
 import ProductPage from './pages/ProductPage.jsx';
 import FavoritesPage from './pages/FavoritesPage.jsx';
 import CheckoutPage from './pages/CheckoutPage.jsx';
@@ -41,6 +42,7 @@ function Storefront() {
     <Routes>
       <Route element={<SiteLayout />}>
         <Route index element={<HomePage mode="home" />} />
+        <Route path="catalogue" element={<CataloguePage />} />
         <Route path="marques" element={<HomePage mode="brands" />} />
         <Route path="promotions" element={<HomePage mode="promotions" />} />
         <Route path="contact" element={<HomePage mode="contact" />} />

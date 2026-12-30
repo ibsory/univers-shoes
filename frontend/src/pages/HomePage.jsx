@@ -5,95 +5,58 @@ import {
   FiSliders, FiStar, FiTag, FiTruck
 } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
+import PageBanner from '../components/PageBanner.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import { useShop } from '../context/ShopContext.jsx';
 import {
-  applyPageMeta, categoryName, categorySlug, formatPhone, formatPrice, isPromo, priceOf, telHref, waHref
+  applyPageMeta, categorySlug, formatPhone, formatPrice, isPromo, priceOf, telHref, waHref
 } from '../lib/shop.js';
 
 const badgeRank = { new: 0, sale: 1, hot: 2, exclu: 3 };
 const defaultDescription = 'Univers Shoes, boutique de chaussures à Colobane, Dakar. Sport, ville, baskets, mocassins, derbies, boots, sandales et chaussons. Livraison gratuite sur tout Dakar, paiement à la livraison.';
 
 const modes = {
-  home: { eyebrow: 'Notre sélection', title: 'Catalogue Homme', pageTitle: 'Univers Shoes | Chaussures pour tous les styles à Dakar, livraison gratuite' },
+  home: { pageTitle: 'Univers Shoes | Chaussures pour tous les styles à Dakar, livraison gratuite' },
   brands: { eyebrow: 'Catalogue', title: 'Toutes les chaussures', pageTitle: 'Nos marques | Univers Shoes' },
   promotions: { eyebrow: 'Catalogue', title: 'Toutes les promotions', pageTitle: 'Promotions | Univers Shoes' },
   contact: { eyebrow: 'Contact', title: 'Parlons chaussures', pageTitle: 'Contact | Univers Shoes' }
 };
 
-const pageHeaders = {
-  brands: {
-    eyebrow: 'Nos marques',
-    title: 'Les marques de la boutique',
-    text: 'Découvrez les marques disponibles et filtrez le catalogue en un clic.'
-  },
-  promotions: {
-    eyebrow: 'Offres du moment',
-    title: 'Promotions en cours',
-    text: 'Profitez des paires à prix réduit, dans la limite des stocks disponibles.'
-  },
-  contact: {
-    eyebrow: 'Contact',
-    title: 'Parlons chaussures',
-    text: 'Une question sur une pointure, une commande ou la livraison ? Le vendeur vous répond.'
-  }
-};
-
-function PageBanner({ mode }) {
-  const info = pageHeaders[mode];
-  if (!info) return null;
-  return (
-    <section className="page-banner">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-        <nav className="page-breadcrumb" aria-label="Fil d'Ariane">
-          <Link to="/">Accueil</Link>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{info.eyebrow}</span>
-        </nav>
-        <p className="page-banner-eyebrow">{info.eyebrow}</p>
-        <h1 className="page-banner-title">{info.title}</h1>
-        <p className="page-banner-text">{info.text}</p>
-      </div>
-    </section>
-  );
-}
-
 function Hero() {
   return (
-    <section className="relative bg-black text-white overflow-hidden">
-      <div className="absolute inset-0 z-0">
-        <img alt="Sélection de chaussures Univers Shoes" className="w-full h-full object-cover opacity-30" src="/assets/hero-univers-shoes.jpg" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent"></div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+    <section className="hero-section">
+      <div className="hero-media">
+        <img alt="Sélection de chaussures Univers Shoes" src="/assets/hero-univers-shoes.jpg" />
       </div>
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent"></div>
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-36">
-        <div className="max-w-xl">
-          <div className="flex items-center gap-2 mb-5">
-            <div className="w-8 h-0.5 bg-amber-400"></div>
-            <span className="text-amber-400 text-xs sm:text-sm font-semibold tracking-[0.25em] uppercase">Sélection Homme</span>
-          </div>
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight mb-4">L'Élégance<br /><span className="text-amber-400">à vos pieds</span></h1>
-          <p className="text-gray-300 text-base sm:text-lg leading-relaxed mb-8 max-w-md">Sport, ville, baskets, mocassins, derbies, richelieux, boots, sandales et chaussons : trouvez la paire qui accompagne chaque moment de votre journée.</p>
-          <div className="flex flex-wrap gap-4">
-            <Link to="/#catalogue" className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-black font-bold px-6 py-3.5 rounded-full transition-all duration-300 hover:shadow-xl hover:shadow-amber-500/30 hover:scale-105 text-sm sm:text-base">
-              Voir le catalogue <FiArrowRight size={16} />
-            </Link>
-            <Link to="/promotions" className="flex items-center gap-2 border border-white/30 hover:border-amber-400 text-white hover:text-amber-400 font-medium px-6 py-3.5 rounded-full transition-all duration-300 text-sm sm:text-base">
-              Voir les promotions
-            </Link>
-          </div>
-          <div className="mt-8 flex items-center gap-2 text-gray-400 text-sm">
-            <FiMapPin size={14} className="text-amber-400 shrink-0" />
-            <span>Boutique à <strong className="text-white">Colobane</strong></span>
-          </div>
+      <div className="hero-topline" aria-hidden="true"></div>
+      <div className="hero-content">
+        <div className="hero-enter hero-delay-1">
+          <span className="hero-eyebrow">Sélection Homme</span>
+        </div>
+        <h1 className="hero-title hero-enter hero-delay-2">
+          L'Élégance<br /><span>à vos pieds</span>
+        </h1>
+        <p className="hero-text hero-enter hero-delay-3">
+          Sport, ville, baskets, mocassins, derbies, richelieux, boots, sandales et chaussons. Trouvez la paire qui accompagne chaque moment de votre journée.
+        </p>
+        <div className="hero-actions hero-enter hero-delay-4">
+          <Link to="/catalogue" className="hero-btn-primary">
+            Voir le catalogue <FiArrowRight size={17} />
+          </Link>
+          <Link to="/promotions" className="hero-btn-secondary">
+            Voir les promotions
+          </Link>
+        </div>
+        <div className="hero-location hero-enter hero-delay-5">
+          <FiMapPin size={15} />
+          <span>Boutique à <strong>Colobane</strong></span>
         </div>
       </div>
-      <div className="relative z-10 border-t border-white/10 bg-white/5 backdrop-blur-sm">
+      <div className="hero-trust">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
             {[
-              [<FiTruck size={16} key="t" />, 'Livraison gratuite', 'Partout à Dakar, au plus vite'],
+              [<FiTruck size={16} key="t" />, 'Livraison gratuite', 'Partout à Dakar, le plus vite possible'],
               [<FiShield size={16} key="s" />, 'Paiement à la livraison', 'Espèces, Wave ou Orange Money'],
               [<FiMapPin size={16} key="m" />, 'Retrait en boutique', 'Ouvert 7j/7']
             ].map(([icon, title, note]) => (
@@ -285,16 +248,43 @@ export default function HomePage({ mode = 'home' }) {
     setSort('default');
   }
 
+  if (mode === 'home') {
+    return (
+      <main>
+        <Hero />
+        <Features />
+        {featured.length > 0 && (
+          <section id="coups-de-coeur" className="home-featured">
+            <div className="home-featured-inner">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+                <div>
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-10 h-0.5 bg-amber-400"></div>
+                    <span className="text-amber-500 text-xs font-bold tracking-[0.25em] uppercase">Sélection du vendeur</span>
+                  </div>
+                  <h2 className="font-display text-3xl sm:text-4xl font-bold text-gray-900">Nos coups de coeur</h2>
+                  <p className="text-gray-500 mt-2 text-sm sm:text-base">Les paires préférées de la boutique, choisies avec soin.</p>
+                </div>
+                <Link to="/favoris" className="text-sm font-medium text-gray-700 hover:text-amber-600 transition-colors whitespace-nowrap self-start sm:self-auto">Voir mes favoris</Link>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                {featured.map(product => <ProductCard key={product.id} product={product} />)}
+              </div>
+              <div className="home-featured-actions">
+                <Link to="/catalogue" className="home-catalogue-btn">
+                  Voir tout le catalogue <FiArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+    );
+  }
+
   return (
     <main>
-      {mode === 'home' ? (
-        <>
-          <Hero />
-          <Features />
-        </>
-      ) : (
-        <PageBanner mode={mode} />
-      )}
+      <PageBanner mode={mode} />
 
       {mode === 'promotions' && promoCodes.length > 0 && (
         <section id="codes-promo" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10">
@@ -316,25 +306,6 @@ export default function HomePage({ mode = 'home' }) {
               ))}
             </div>
             <p className="promo-strip-note">Saisissez le code dans votre panier, à l'étape de la commande, pour profiter de la remise.</p>
-          </div>
-        </section>
-      )}
-
-      {mode === 'home' && featured.length > 0 && (
-        <section id="coups-de-coeur" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
-            <div>
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-10 h-0.5 bg-amber-400"></div>
-                <span className="text-amber-500 text-xs font-bold tracking-[0.25em] uppercase">Sélection du vendeur</span>
-              </div>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-gray-900">Nos coups de coeur</h2>
-              <p className="text-gray-500 mt-2 text-sm sm:text-base">Les paires préférées de la boutique, choisies avec soin.</p>
-            </div>
-            <Link to="/favoris" className="text-sm font-medium text-gray-700 hover:text-amber-600 transition-colors whitespace-nowrap self-start sm:self-auto">Voir mes favoris</Link>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {featured.map(product => <ProductCard key={product.id} product={product} />)}
           </div>
         </section>
       )}

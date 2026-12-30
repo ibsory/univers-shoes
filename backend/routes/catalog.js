@@ -125,10 +125,16 @@ const socialUrl = (hosts, label) => z.union([
   z.literal(''),
   z.string().trim().max(300).url().refine(value => hosts.test(new URL(value).hostname), 'Lien ' + label + ' HTTPS attendu.')
 ]);
+const paymentUrl = label => z.union([
+  z.literal(''),
+  z.string().trim().max(500).url().refine(value => /^https:\/\//i.test(value), 'Lien de paiement ' + label + ' HTTPS attendu.')
+]);
 const settingsSchema = z.object({
   nom_boutique: requiredText(100), telephone_admin: z.union([z.literal(''),phone]),
   email_admin: z.union([z.literal(''),z.string().trim().max(150).email()]), adresse: requiredText(300),
   frais_livraison: money, livraison_gratuite: money, wave_active: z.boolean(), orange_money_active: z.boolean(),
+  wave_lien: paymentUrl('Wave'), wave_marchand: text(60),
+  orange_money_lien: paymentUrl('Orange Money'), orange_money_marchand: text(60),
   maintenance: z.boolean(), promo_texte: text(250),
   facebook_page_url: socialUrl(/^(?:www\.|m\.|web\.)?facebook\.com$/i, 'Facebook'),
   instagram_url: socialUrl(/^(?:www\.)?instagram\.com$/i, 'Instagram'),
@@ -140,6 +146,7 @@ export async function getSettings(client = db) {
   const { rows } = await client.query('SELECT cle,valeur FROM site_settings');
   const settings = Object.fromEntries(rows.map(row => [row.cle,row.valeur]));
   delete settings.promo_code; // Ancien réglage décoratif, remplacé par la table promo_codes.
+  delete settings.portfolio_nom_short_migration; // Marqueur interne de migration du schéma.
   if (!settings.telephone_admin && process.env.OWNER_PHONE) {
     const owner = phone.safeParse(process.env.OWNER_PHONE);
     if (owner.success) settings.telephone_admin = owner.data;

@@ -13,7 +13,8 @@ import {
 } from '../lib/shop.js';
 
 const navLinks = [
-  ['/', 'Catalogue'],
+  ['/', 'Accueil'],
+  ['/catalogue', 'Catalogue'],
   ['/marques', 'Nos Marques'],
   ['/promotions', 'Promotions'],
   ['/contact', 'Contact']
@@ -239,7 +240,7 @@ function CartDrawer() {
                 <p className="font-semibold text-gray-800 text-lg font-display">Votre panier est vide</p>
                 <p className="text-sm text-gray-500 mt-1">Découvrez notre sélection de chaussures</p>
               </div>
-              <Link to="/#catalogue" onClick={close} className="inline-flex items-center justify-center bg-black text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">Voir le catalogue</Link>
+              <Link to="/catalogue" onClick={close} className="inline-flex items-center justify-center bg-black text-white px-6 py-3 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">Voir le catalogue</Link>
             </div>
           </div>
         ) : (
@@ -447,7 +448,7 @@ function Footer() {
     ['TikTok', settings.tiktok_url, <FaTiktok size={14} key="tt" />]
   ];
   const portfolioUrl = /^https:\/\//i.test(settings.portfolio_url || '') ? settings.portfolio_url : '';
-  const portfolioName = settings.portfolio_nom || 'Ibrahima Sory Diallo';
+  const portfolioName = settings.portfolio_nom || 'Ibrahima';
 
   return (
     <footer id="contact" className="bg-black text-white">
@@ -475,7 +476,7 @@ function Footer() {
           <div>
             <h4 className="font-semibold text-white mb-5 text-sm uppercase tracking-widest">Navigation</h4>
             <ul className="space-y-3">
-              {[['/', 'Catalogue'], ['/promotions', 'Promotions'], ['/?tri=new#catalogue', 'Nouveautés'], ['/favoris', 'Mes favoris'], ['/checkout', 'Passer commande']].map(([href, label]) => (
+              {[['/catalogue', 'Catalogue'], ['/promotions', 'Promotions'], ['/catalogue?tri=new', 'Nouveautés'], ['/favoris', 'Mes favoris'], ['/checkout', 'Passer commande']].map(([href, label]) => (
                 <li key={label}><Link className="footer-link" to={href}>{label}</Link></li>
               ))}
             </ul>

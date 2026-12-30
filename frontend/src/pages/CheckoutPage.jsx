@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FiArrowLeft, FiArrowRight, FiCheck, FiLock, FiMapPin, FiPhone, FiShoppingBag,
+  FiArrowLeft, FiArrowRight, FiCheck, FiCopy, FiExternalLink, FiLock, FiMapPin, FiPhone, FiShoppingBag,
   FiSmartphone, FiTag, FiTruck, FiUser, FiX
 } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useShop } from '../context/ShopContext.jsx';
 import { api } from '../lib/api.js';
 import {
-  applyPageMeta, assetUrl, formatPhone, formatPrice, getRequestId, normalizePhone,
+  applyPageMeta, assetUrl, digits, formatPhone, formatPrice, getRequestId, normalizePhone,
   paymentLabel, paymentMethods, priceOf, promoRemise, promoStorageKey, resetRequestId, waHref
 } from '../lib/shop.js';
 
@@ -26,12 +26,29 @@ const quartiers = [
 ];
 
 const emptyForm = { fullName: '', phone: '', quartier: '', address: '', notes: '', consent: false };
+const mobileLabels = { wave: 'Wave', orange_money: 'Orange Money' };
 
-function paymentDescription(id, settings) {
-  const phone = formatPhone(settings.telephone_admin);
-  if (id === 'wave') return `Envoyez le montant par Wave au ${phone} (${settings.nom_boutique}), puis envoyez la capture de la transaction sur WhatsApp. Votre commande est préparée dès réception du paiement.`;
-  if (id === 'orange_money') return `Envoyez le montant par Orange Money au ${phone} (${settings.nom_boutique}), puis envoyez la capture de la transaction sur WhatsApp. Votre commande est préparée dès réception du paiement.`;
-  return 'Payez en espèces lors de la réception de votre colis. Notre livreur vous remettra votre commande contre paiement.';
+function paymentLink(id, settings) {
+  const raw = id === 'wave' ? settings.wave_lien : id === 'orange_money' ? settings.orange_money_lien : '';
+  const value = String(raw || '').trim();
+  return /^https:\/\//i.test(value) ? value : '';
+}
+
+function paymentMerchant(id, settings) {
+  if (!mobileLabels[id]) return '';
+  const raw = id === 'wave' ? settings.wave_marchand : settings.orange_money_marchand;
+  return String(raw || '').trim() || String(settings.telephone_admin || '').trim();
+}
+
+function displayMerchant(value) {
+  const raw = String(value || '').trim();
+  return raw && /^[+\d\s().-]+$/.test(raw) && digits(raw).length >= 9 ? formatPhone(raw) : raw;
+}
+
+function paymentDescription(id, settings, label) {
+  if (id === 'livraison') return 'Payez en espèces lors de la réception de votre colis. Le livreur vous remettra votre commande contre paiement.';
+  if (paymentLink(id, settings)) return `Après validation, vous serez redirigé vers ${label} pour faire le paiement direct sur le code marchand du vendeur.`;
+  return `Après validation, vous paierez directement par ${label} sur le code marchand du vendeur.`;
 }
 
 export default function CheckoutPage() {
@@ -50,11 +67,46 @@ export default function CheckoutPage() {
   const [promo, setPromo] = useState(readStoredPromo);
   const [promoError, setPromoError] = useState('');
   const [promoBusy, setPromoBusy] = useState(false);
+  const [copied, setCopied] = useState('');
   const dialogRef = useRef(null);
   const lastOrderRef = useRef(null);
   const formRef = useRef(form);
+  const copyTimer = useRef(null);
   lastOrderRef.current = lastOrder;
   formRef.current = form;
+
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+  async function copyMerchant(value) {
+    if (!value) return;
+    let done = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        done = true;
+      }
+    } catch { done = false; }
+    if (!done) {
+      try {
+        const area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.className = 'sr-only';
+        document.body.appendChild(area);
+        area.select();
+        done = document.execCommand('copy');
+        area.remove();
+      } catch { done = false; }
+    }
+    if (!done) {
+      showToast('Copie impossible. Notez le code marchand affiché.');
+      return;
+    }
+    setCopied(value);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(''), 2200);
+    showToast('Code marchand copié.');
+  }
 
   const methods = useMemo(() => paymentMethods(settings), [settings]);
 
@@ -255,10 +307,20 @@ export default function CheckoutPage() {
   if (lastOrder) {
     const payload = lastOrder.payload;
     const prenom = payload.client_prenom;
-    const phone = formatPhone(settings.telephone_admin);
     let note = 'Vous réglerez en espèces à la réception de votre colis.';
-    if (payload.mode_paiement === 'wave') note = `Pour finaliser votre paiement Wave, envoyez ${formatPrice(lastOrder.total)} au ${phone} via l'application Wave, puis transmettez la capture de la transaction sur WhatsApp.`;
-    if (payload.mode_paiement === 'orange_money') note = `Pour finaliser votre paiement Orange Money, envoyez ${formatPrice(lastOrder.total)} au ${phone} via Orange Money, puis transmettez la capture de la transaction sur WhatsApp.`;
+    let wallet = null;
+    if (mobileLabels[payload.mode_paiement]) {
+      const label = mobileLabels[payload.mode_paiement];
+      const link = paymentLink(payload.mode_paiement, settings);
+      const merchantRaw = paymentMerchant(payload.mode_paiement, settings);
+      const merchant = displayMerchant(merchantRaw);
+      note = link
+        ? `Vous allez être redirigé vers ${label} pour payer directement ${formatPrice(lastOrder.total)} sur le code marchand du vendeur.`
+        : merchant
+          ? `Ouvrez votre application ${label} et payez directement ${formatPrice(lastOrder.total)} sur le code marchand du vendeur ci-dessous.`
+          : `Ouvrez votre application ${label} et payez directement ${formatPrice(lastOrder.total)} sur le code marchand du vendeur.`;
+      wallet = { label, link, merchantRaw, merchant };
+    }
     const fallback = waHref(settings.telephone_admin, `Bonjour Univers Shoes, je viens de passer la commande ${lastOrder.reference} au nom de ${prenom} ${payload.client_nom}.`);
     const successRemise = Number(lastOrder.remise || 0);
     const rows = [
@@ -276,7 +338,7 @@ export default function CheckoutPage() {
       <main className="min-h-screen bg-gray-50">
         <div className="max-w-6xl mx-auto px-4 py-8 sm:py-12">
           <div className="flex items-center gap-2 mb-8">
-            <Link className="flex items-center gap-1 text-sm text-gray-500 hover:text-amber-600 transition-colors" to="/"><FiArrowLeft size={14} /> Catalogue</Link>
+            <Link className="flex items-center gap-1 text-sm text-gray-500 hover:text-amber-600 transition-colors" to="/catalogue"><FiArrowLeft size={14} /> Catalogue</Link>
             <span className="text-gray-300">/</span>
             <span id="breadcrumb-current" className="text-sm font-medium text-gray-800">Commande confirmée</span>
           </div>
@@ -299,6 +361,31 @@ export default function CheckoutPage() {
                 ))}
               </div>
               <p id="success-payment-note" className="text-xs text-gray-500 mt-4 leading-relaxed text-left bg-amber-50 border border-amber-100 rounded-xl p-4">{note}</p>
+              {wallet && (wallet.link || wallet.merchant) && (
+                <div className="success-payment-box">
+                  {wallet.link ? (
+                    <>
+                      <a id="success-pay-link" href={wallet.link} target="_blank" rel="noopener noreferrer" className="success-pay-btn">
+                        Payer maintenant avec {wallet.label} <FiExternalLink size={15} />
+                      </a>
+                      {wallet.merchant && (
+                        <p className="success-merchant-note">Code marchand : <strong>{wallet.merchant}</strong></p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="success-merchant-label">Code marchand {wallet.label}</p>
+                      <div className="success-merchant-row">
+                        <strong id="success-merchant-code">{wallet.merchant}</strong>
+                        <button type="button" id="copy-merchant" onClick={() => copyMerchant(wallet.merchantRaw)} className="success-copy-btn">
+                          {copied === wallet.merchantRaw ? <FiCheck size={14} /> : <FiCopy size={14} />}
+                          {copied === wallet.merchantRaw ? 'Copié' : 'Copier le code'}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
               <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
                 <a id="success-whatsapp" href={lastOrder.whatsapp_url || fallback} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white font-semibold px-6 py-3.5 rounded-xl text-sm transition-colors">
                   <FaWhatsapp size={18} /> Envoyer le récapitulatif sur WhatsApp
@@ -317,7 +404,7 @@ export default function CheckoutPage() {
     <main className="min-h-screen bg-gray-50">
       <div className="max-w-6xl mx-auto px-4 py-8 sm:py-12">
         <div className="flex items-center gap-2 mb-8">
-          <Link className="flex items-center gap-1 text-sm text-gray-500 hover:text-amber-600 transition-colors" to="/"><FiArrowLeft size={14} /> Catalogue</Link>
+          <Link className="flex items-center gap-1 text-sm text-gray-500 hover:text-amber-600 transition-colors" to="/catalogue"><FiArrowLeft size={14} /> Catalogue</Link>
           <span className="text-gray-300">/</span>
           <span id="breadcrumb-current" className="text-sm font-medium text-gray-800">Finaliser ma commande</span>
         </div>
@@ -330,7 +417,7 @@ export default function CheckoutPage() {
             </div>
             <h2 className="font-display text-2xl font-bold text-gray-900">Votre panier est vide</h2>
             <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto leading-relaxed">Ajoutez une paire à votre panier pour passer commande. La livraison est gratuite sur tout Dakar.</p>
-            <Link to="/#catalogue" className="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
+            <Link to="/catalogue" className="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
               Voir le catalogue <FiArrowRight size={16} />
             </Link>
           </div>
@@ -424,7 +511,7 @@ export default function CheckoutPage() {
                         : <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Mobile Money</span>;
                       const points = method.id === 'livraison'
                         ? ['Aucun risque', 'Sans frais cachés', 'Vérifiez avant de payer']
-                        : ['Paiement mobile', 'Instructions à la confirmation', 'Commande préparée dès réception'];
+                        : ['Paiement mobile', 'Code marchand du vendeur', 'Commande préparée dès réception'];
                       return (
                         <label key={method.id} className={'payment-option flex items-start gap-4 p-4 border-2 rounded-xl cursor-pointer transition-colors ' + (selected ? 'border-amber-400 bg-amber-50' : 'border-gray-200 bg-white hover:border-amber-300')}>
                           <input type="radio" name="mode_paiement" value={method.id} className="sr-only" checked={selected} onChange={() => setPayment(method.id)} />
@@ -437,7 +524,7 @@ export default function CheckoutPage() {
                               <span className="font-semibold text-gray-900 text-sm">{method.label}</span>
                               {badge}
                             </span>
-                            <span className="block text-xs text-gray-500 mt-1.5 leading-relaxed">{paymentDescription(method.id, settings)}</span>
+                            <span className="block text-xs text-gray-500 mt-1.5 leading-relaxed">{paymentDescription(method.id, settings, method.label)}</span>
                             <span className="mt-2 flex items-center gap-3 flex-wrap text-[11px] text-gray-600">
                               {points.map(point => <span key={point} className="inline-flex items-center gap-1"><FiCheck size={11} className="text-green-600" />{point}</span>)}
                             </span>
@@ -583,6 +670,13 @@ export default function CheckoutPage() {
                   <div><span>Livraison</span><strong className="text-green-600">{deliveryText(delivery)}</strong></div>
                   <div className="confirm-total"><span>Total à régler</span><strong>{formatPrice(total)}</strong></div>
                 </div>
+                {mobileLabels[pending.mode_paiement] && (
+                  <p id="confirm-payment-note" className="confirm-payment-note">
+                    {paymentLink(pending.mode_paiement, settings)
+                      ? `Après confirmation, vous serez redirigé vers ${mobileLabels[pending.mode_paiement]} pour payer directement le montant sur le code marchand du vendeur.`
+                      : `Après confirmation, le code marchand ${mobileLabels[pending.mode_paiement]} s'affichera pour payer directement le montant.`}
+                  </p>
+                )}
               </>
             )}
           </div>

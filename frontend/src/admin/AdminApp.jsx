@@ -1133,6 +1133,8 @@ function SettingsSection({ shopSettings, request, notify, onSaved }) {
         nom_boutique: form.nom_boutique.trim(), telephone_admin: form.telephone_admin.trim(), email_admin: form.email_admin.trim(),
         adresse: form.adresse.trim(), frais_livraison: Number(form.frais_livraison) || 0, livraison_gratuite: Number(form.livraison_gratuite) || 0,
         wave_active: Boolean(form.wave_active), orange_money_active: Boolean(form.orange_money_active), maintenance: Boolean(form.maintenance),
+        wave_lien: form.wave_lien.trim(), wave_marchand: form.wave_marchand.trim(),
+        orange_money_lien: form.orange_money_lien.trim(), orange_money_marchand: form.orange_money_marchand.trim(),
         promo_texte: form.promo_texte.trim(),
         facebook_page_url: form.facebook_page_url.trim(), instagram_url: form.instagram_url.trim(), tiktok_url: form.tiktok_url.trim(),
         portfolio_nom: form.portfolio_nom.trim(), portfolio_url: form.portfolio_url.trim()
@@ -1169,7 +1171,7 @@ function SettingsSection({ shopSettings, request, notify, onSaved }) {
   }
 
   const portfolioUrl = /^https:\/\//i.test(form.portfolio_url || '') ? form.portfolio_url : '';
-  const portfolioName = form.portfolio_nom || 'Ibrahima Sory Diallo';
+  const portfolioName = form.portfolio_nom || 'Ibrahima';
 
   return (
     <>
@@ -1191,6 +1193,15 @@ function SettingsSection({ shopSettings, request, notify, onSaved }) {
           <Toggle label="Wave" checked={form.wave_active} onChange={value => update('wave_active', value)} />
           <Toggle label="Orange Money" checked={form.orange_money_active} onChange={value => update('orange_money_active', value)} />
           <Toggle label="Mode maintenance" checked={form.maintenance} onChange={value => update('maintenance', value)} hint="Bloque l'envoi de nouvelles commandes." />
+        </div>
+
+        <h2 className="adm-subtitle">Liens de paiement Wave et Orange Money</h2>
+        <p className="adm-muted adm-small adm-mb">Renseignez les liens de paiement ou les codes marchands fournis par Wave Business et Orange Money Marchand. Si un lien est renseigné, le client voit un bouton pour payer directement après sa commande. Sinon, le code marchand s'affiche avec un bouton pour le copier. Sans code marchand, le numéro du vendeur est utilisé.</p>
+        <div className="adm-form-grid">
+          <Field label="Lien de paiement Wave" hint="Lien HTTPS fourni par Wave Business, par exemple https://pay.wave.com/m/..."><input type="url" value={form.wave_lien} onChange={event => update('wave_lien', event.target.value)} maxLength={500} placeholder="https://..." /></Field>
+          <Field label="Code marchand Wave" hint="Numéro ou code affiché au client si aucun lien n'est renseigné."><input value={form.wave_marchand} onChange={event => update('wave_marchand', event.target.value)} maxLength={60} placeholder="Ex : +221 76 748 66 27" /></Field>
+          <Field label="Lien de paiement Orange Money" hint="Lien HTTPS fourni par Orange Money Marchand."><input type="url" value={form.orange_money_lien} onChange={event => update('orange_money_lien', event.target.value)} maxLength={500} placeholder="https://..." /></Field>
+          <Field label="Code marchand Orange Money" hint="Numéro ou code affiché au client si aucun lien n'est renseigné."><input value={form.orange_money_marchand} onChange={event => update('orange_money_marchand', event.target.value)} maxLength={60} placeholder="Ex : +221 76 748 66 27" /></Field>
         </div>
 
         <h2 className="adm-subtitle">Bannière promotionnelle</h2>

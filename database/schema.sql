@@ -94,9 +94,15 @@ INSERT INTO site_settings (cle,valeur) VALUES
   ('nom_boutique','"Univers Shoes"'),('telephone_admin','""'),('email_admin','""'),
   ('adresse','"Marché de Colobane, Dakar, Sénégal"'),('frais_livraison','0'),
   ('livraison_gratuite','0'),('wave_active','true'),('orange_money_active','true'),
+  ('wave_lien','""'),('wave_marchand','""'),('orange_money_lien','""'),('orange_money_marchand','""'),
   ('maintenance','false'),('promo_texte','""'),
   ('facebook_page_url','""'),('instagram_url','""'),('tiktok_url','""'),
-  ('portfolio_nom','"Ibrahima Sory Diallo"'),('portfolio_url','"https://ibsory.github.io/mon-portfolio/"')
+  ('portfolio_nom','"Ibrahima"'),('portfolio_url','"https://ibsory.github.io/mon-portfolio/"')
+ON CONFLICT (cle) DO NOTHING;
+UPDATE site_settings SET valeur='"Ibrahima"'::jsonb
+  WHERE cle='portfolio_nom' AND valeur='"Ibrahima Sory Diallo"'::jsonb
+  AND NOT EXISTS (SELECT 1 FROM site_settings WHERE cle='portfolio_nom_short_migration');
+INSERT INTO site_settings (cle,valeur) VALUES ('portfolio_nom_short_migration','true')
 ON CONFLICT (cle) DO NOTHING;
 INSERT INTO promo_codes (code,description,type,valeur,minimum) VALUES
   ('UNIVERS20','20% de remise sur votre commande','percent',20,0)

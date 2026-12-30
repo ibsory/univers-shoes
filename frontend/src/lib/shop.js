@@ -9,12 +9,16 @@ export const DEFAULT_SETTINGS = {
   livraison_gratuite: 0,
   wave_active: true,
   orange_money_active: true,
+  wave_lien: '',
+  wave_marchand: '',
+  orange_money_lien: '',
+  orange_money_marchand: '',
   maintenance: false,
   promo_texte: "PROMO DU MOIS : Jusqu'à -20% sur une sélection de chaussures.",
   facebook_page_url: '',
   instagram_url: '',
   tiktok_url: '',
-  portfolio_nom: 'Ibrahima Sory Diallo',
+  portfolio_nom: 'Ibrahima',
   portfolio_url: 'https://ibsory.github.io/mon-portfolio/'
 };
 
@@ -50,6 +54,10 @@ export function normalizeSettings(raw = {}) {
     livraison_gratuite: Math.max(0, num(merged.livraison_gratuite, 0)),
     wave_active: bool(merged.wave_active),
     orange_money_active: bool(merged.orange_money_active),
+    wave_lien: String(merged.wave_lien || ''),
+    wave_marchand: String(merged.wave_marchand || ''),
+    orange_money_lien: String(merged.orange_money_lien || ''),
+    orange_money_marchand: String(merged.orange_money_marchand || ''),
     maintenance: bool(merged.maintenance),
     promo_texte: String(merged.promo_texte || ''),
     facebook_page_url: String(merged.facebook_page_url || ''),

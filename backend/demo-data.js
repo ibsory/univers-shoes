@@ -13,12 +13,16 @@ export const settings = {
   livraison_gratuite: 0,
   wave_active: true,
   orange_money_active: true,
+  wave_lien: '',
+  wave_marchand: '',
+  orange_money_lien: '',
+  orange_money_marchand: '',
   maintenance: false,
   promo_texte: "PROMO DU MOIS : Jusqu'à -20% sur une sélection de chaussures.",
   facebook_page_url: '',
   instagram_url: '',
   tiktok_url: '',
-  portfolio_nom: 'Ibrahima Sory Diallo',
+  portfolio_nom: 'Ibrahima',
   portfolio_url: 'https://ibsory.github.io/mon-portfolio/'
 };
 

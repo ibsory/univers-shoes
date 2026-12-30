@@ -55,7 +55,7 @@ export default function FavoritesPage() {
             </div>
             <h2 className="font-display text-2xl font-bold text-gray-900">Aucun favori pour le moment</h2>
             <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto leading-relaxed">Touchez le coeur sur une chaussure du catalogue pour la retrouver ici, même après avoir fermé votre navigateur.</p>
-            <Link to="/#catalogue" className="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
+            <Link to="/catalogue" className="mt-6 inline-flex items-center justify-center gap-2 bg-black text-white px-6 py-3.5 rounded-full text-sm font-medium hover:bg-amber-500 hover:text-black transition-colors">
               Découvrir le catalogue <FiArrowRight size={16} />
             </Link>
           </div>
